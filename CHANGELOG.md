@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.0](https://github.com/muthanii/lawn_mower_ccpp/compare/v1.11.0...v1.12.0) (2026-12-03)
+
+
+### Features
+
+* **navigation:** drop the GNSS receiver, take the pose from Gazebo, and document the simulation ([#40](https://github.com/muthanii/lawn_mower_ccpp/issues/40)) ([9956391](https://github.com/muthanii/lawn_mower_ccpp/commit/99563912234c146e025458b0b3faaf0f67b71d26))
+
 ## [1.11.0](https://github.com/muthanii/lawn_mower_ccpp/compare/v1.10.0...v1.11.0) (2026-11-17)
 
 
