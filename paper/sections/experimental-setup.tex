@@ -158,7 +158,7 @@ The exact optimum is deterministic, so it is reported but not tested.
 
 The planner is written in Python with NumPy, SciPy and Shapely, as a package of a ROS~2 workspace.
 The genetic operators run on a seeded NumPy generator, so every run can be repeated from its seed.
-% TODO: name the CPU and memory of the machine used for the final runs.
+The runs of Section~\ref{sec:results} were made on a laptop with an Intel Core i7-13650HX processor and 32~GB of memory, under Ubuntu 26.04 in WSL2 with 16~GB of that memory, one run at a time on one core.
 The code, the test and tuning lawns, the experiment and analysis scripts, and the result data are available in the project repository and its archived release~\cite{ali2026lawnmowerccpp}.
 One command runs the experiments, and a second one builds the tables of Section~\ref{sec:results} from their output.
 
