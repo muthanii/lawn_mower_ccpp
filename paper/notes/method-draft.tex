@@ -10,12 +10,12 @@
 
 % DRAFT. Citation keys follow the Better BibTeX default (author + short title + year).
 % Add these references in Zotero and check that the keys match:
-%   chosetCoveragePathPlanning2000      Choset (2000), boustrophedon cell decomposition
-%   lozano-perezAlgorithmPlanningCollisionfree1979  Lozano-Perez and Wesley (1979), visibility graph
-%   hartFormalBasisHeuristic1968        Hart, Nilsson and Raphael (1968), A*
+%   choset_coverage_1998      Choset (2000), boustrophedon cell decomposition
+%   lozano-perez_algorithm_1979  Lozano-Perez and Wesley (1979), visibility graph
+%   hart_formal_1968        Hart, Nilsson and Raphael (1968), A*
 %   davisApplyingAdaptiveAlgorithms1985 Davis (1985), order crossover
-%   beanGeneticAlgorithmsRandom1994     Bean (1994), random keys
-%   clercParticleSwarmExplosion2002     Clerc and Kennedy (2002), constriction coefficients
+%   bean_genetic_1994     Bean (1994), random keys
+%   clerc_particle_2002     Clerc and Kennedy (2002), constriction coefficients
 %   kennedyParticleSwarmOptimization1995  Kennedy and Eberhart (1995), PSO
 
 The planner splits the lawn into cells, covers each cell with back-and-forth lanes and joins the cells with collision-free transitions.
@@ -30,7 +30,7 @@ The lawn is a polygon $\mathcal{L}$ whose holes are the obstacles.
 The centre of the robot keeps a clearance $c$ from every edge, so the planner works in the free area $\mathcal{F} = \mathcal{L} \ominus B(c)$, the lawn eroded by a disc of radius $c$.
 We set $c = w/2$, where $w$ is the cutting width.
 
-The free area is split by the boustrophedon cell decomposition (BCD) \cite{chosetCoveragePathPlanning2000}.
+The free area is split by the boustrophedon cell decomposition (BCD) \cite{choset_coverage_1998}.
 A sweep line parallel to the lane direction $\theta$ moves across $\mathcal{F}$.
 A new cell starts wherever the number of free segments on the sweep line changes, that is, where an obstacle begins or ends.
 Every line parallel to $\theta$ therefore meets each cell in at most one segment.
@@ -52,7 +52,7 @@ The variant fixes where the robot enters the cell and, through the parity of $m$
 \label{sec:method-transitions}
 
 The robot moves between cells on shortest collision-free paths in $\mathcal{F}$.
-These paths are found by A* \cite{hartFormalBasisHeuristic1968} on the visibility graph of $\mathcal{F}$ \cite{lozano-perezAlgorithmPlanningCollisionfree1979}, whose nodes are the vertices of $\mathcal{F}$.
+These paths are found by A* \cite{hart_formal_1968} on the visibility graph of $\mathcal{F}$ \cite{lozano-perez_algorithm_1979}, whose nodes are the vertices of $\mathcal{F}$.
 Among polygonal obstacles the shortest path bends only at these vertices, so A* with the straight-line heuristic returns the exact shortest path.
 A path is computed from the exit of every cell and variant to the entry of every other cell and variant, and from the robot start to the entry of every cell and variant.
 
@@ -113,8 +113,8 @@ This rule keeps the population diverse: without it the GA stopped improving afte
 The population has 50 orders.
 
 \paragraph{Particle swarm optimisation}
-A particle is a vector of $n$ keys in $[0,1]$, and its order is the permutation that sorts the keys (random-key encoding \cite{beanGeneticAlgorithmsRandom1994}).
-Velocities follow the constriction form of Clerc and Kennedy \cite{clercParticleSwarmExplosion2002} with inertia 0.7298 and acceleration coefficients 1.49618, and are limited to $\pm 0.5$ per key.
+A particle is a vector of $n$ keys in $[0,1]$, and its order is the permutation that sorts the keys (random-key encoding \cite{bean_genetic_1994}).
+Velocities follow the constriction form of Clerc and Kennedy \cite{clerc_particle_2002} with inertia 0.7298 and acceleration coefficients 1.49618, and are limited to $\pm 0.5$ per key.
 Each particle follows the best of itself and its two neighbours on a ring.
 A particle whose own best has not improved for 20 moves is drawn again at random.
 The swarm has 60 particles.
