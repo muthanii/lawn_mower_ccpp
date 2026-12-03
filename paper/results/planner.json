@@ -1,0 +1,115 @@
+{
+ "convergence": {
+  "ga": {
+   "hits": 40,
+   "median_evaluations": {
+    "backyard": 348.0,
+    "l_shape": 361.0,
+    "random_3": 350.5,
+    "two_beds": 636.5
+   },
+   "median_max": 636.5,
+   "median_max_rounded": 636,
+   "median_min": 348.0,
+   "median_min_rounded": 348,
+   "runs": 40
+  },
+  "lawns": 4,
+  "pso": {
+   "hits": 36,
+   "median_evaluations": {
+    "backyard": 1902.5,
+    "l_shape": 520.0,
+    "random_3": 881.5,
+    "two_beds": 352.5
+   },
+   "median_max": 1902.5,
+   "median_max_rounded": 1902,
+   "median_min": 352.5,
+   "median_min_rounded": 352,
+   "runs": 40
+  }
+ },
+ "garden_direction": {
+  "candidates": 8,
+  "chosen_deg": 0.0,
+  "chosen_kj": 15.256208550018608,
+  "default_kj": 17.041648977388117
+ },
+ "tuning": {
+  "energy_ga": {
+   "hits": 54,
+   "runs": 60,
+   "setting": {
+    "mutation_rate": 0.3,
+    "population": 50
+   }
+  },
+  "energy_pso": {
+   "hits": 34,
+   "runs": 60,
+   "setting": {
+    "max_velocity": 1.0,
+    "particles": 60
+   }
+  },
+  "xie2024": {
+   "hits": 60,
+   "runs": 60,
+   "setting": {
+    "ants": 100,
+    "ga_share": 0.5,
+    "population": 400
+   }
+  },
+  "xie_length_turns": {
+   "hits": 41,
+   "runs": 60,
+   "setting": {
+    "ants": 100,
+    "ga_share": 0.5,
+    "population": 400
+   }
+  }
+ },
+ "turn_share": {
+  "all": {
+   "max": 0.40316741453540506,
+   "min": 0.19658344140204564
+  },
+  "energy_direction_ga": {
+   "max": 0.35417853298405455,
+   "mean": 0.2570771732761271,
+   "min": 0.19658344140204564
+  },
+  "xie2024": {
+   "max": 0.40316741453540506,
+   "mean": 0.31218992834526926,
+   "min": 0.2346493390758974
+  }
+ },
+ "provenance": {
+  "schema": "https://github.com/ASSERT-KTH/assert-research-agent/blob/main/schemas/provenance-v1.json",
+  "command": [
+   "uv",
+   "run",
+   "-q",
+   "--no-project",
+   "--with-requirements",
+   "paper/scripts/numbers/requirements.txt",
+   "python",
+   "paper/scripts/numbers/planner.py",
+   "paper/data/ordering-pioneer3at-direction.csv"
+  ],
+  "cwd": ".",
+  "inputs": [
+   {
+    "path": "paper/data/ordering-pioneer3at-direction.csv",
+    "sha256": "0d2169e93dfd6b18d042c817aa4670b388813588c6216b2df833f8cb6b1666cd"
+   }
+  ],
+  "commit": "e78efbdb27e71e545bf0a4f09a03165991eb21f9",
+  "now": "2026-12-03T09:06:39+00:00",
+  "osaudit": "0.7.0"
+ }
+}
