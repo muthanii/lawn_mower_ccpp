@@ -85,7 +85,7 @@ The order of the cells changes only the short connections between them.
 The decomposition direction changes much more: it fixes the cells, the number of lanes, and with them most of the turns.
 Our method therefore chooses the direction by energy before it orders the cells (Fig.~\ref{fig:direction-choice}).
 
-For a convex polygon, the sweep that needs the fewest lanes runs parallel to one of its edges~\cite{huangOptimalLinesweepbasedDecompositions2001}.
+For a convex polygon, the sweep that needs the fewest lanes runs parallel to one of its edges~\cite{huang_optimal_2001}.
 We take the headings of the edges of the lawn boundary and of the obstacles as candidates, rank them by the total length of the edges that share each heading, and keep the first eight.
 The default heading, with lanes along $y$, is always among them.
 Each candidate is decomposed, and a short GA run of 500 evaluations scores its energy.
