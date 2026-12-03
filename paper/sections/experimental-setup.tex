@@ -39,7 +39,7 @@ Lawn & Cells & Area (m$^2$) & Content \\
 \texttt{three\_beds} & 10 & 400 & Rectangle, three staggered beds \\
 \texttt{garden} & 10 & 689 & Irregular boundary, tree, triangular bed, pond \\
 \texttt{park\_trees} & 13 & 975 & Large rectangle, four round trees \\
-\texttt{sports\_edge} & 13 & 1273 & Large rectangle, beds and a tree \\
+\texttt{sports\_edge} & 13 & 1280 & Large rectangle, beds and a tree \\
 \texttt{random\_1} & 10 & 576 & Three random obstacles (seed 1) \\
 \texttt{random\_2} & 10 & 583 & Three random obstacles (seed 2) \\
 \texttt{random\_3} & 7 & 591 & Two random obstacles (seed 3) \\
@@ -162,7 +162,7 @@ The genetic operators run on a seeded NumPy generator, so every run can be repea
 The code, the test and tuning lawns, the experiment and analysis scripts, and the result data are available in the project repository and its archived release~\cite{ali2026lawnmowerccpp}.
 One command runs the experiments, and a second one builds the tables of Section~\ref{sec:results} from their output.
 
-\begin{figure*}[t]
+\begin{figure*}[width=\textwidth,pos=htbp]
 \centering
 \includegraphics[width=\textwidth]{test-lawns}
 \caption{The ten test lawns with their boustrophedon cells in the default direction (lanes along $y$). Hatched: obstacles. Triangle: robot start. All panels share one scale; scale bar: 10~m.}

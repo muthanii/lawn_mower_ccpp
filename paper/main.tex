@@ -10,6 +10,23 @@
 % Plotting scripts write their figures to paper/figures/
 \graphicspath{{figures/}}
 
+% The class prints "Preprint submitted to Elsevier" in the first-page
+% footer. This is a preprint, so print "Preprint" only.
+\ExplSyntaxOn
+\cs_set:Npn \__first_footerline:
+{
+  \group_begin:
+  \small
+  \sffamily
+  \ifnum\theblind>0\relax
+  \else
+	\__short_authors: :~
+  \fi
+  { \rmfamily \itshape Preprint }
+  \group_end:
+}
+\ExplSyntaxOff
+
 \begin{document}
 
 \let\WriteBookmarks\relax
@@ -17,16 +34,19 @@
 \def\textpagefraction{.001}
 
 \shorttitle{Coverage path planning for a lawn mower robot}
-\shortauthors{Author Name}
+\shortauthors{M. Alsaadi and A. I. Majeed}
 
 \title[mode = title]{Intelligent Complete Coverage Path Planning for an Autonomous Lawn Mower Robot Using Soft Computing Techniques}
 
-\author[1]{Author Name}[orcid=0000-0000-0000-0000]
+\author[1]{Muthana Alsaadi}[orcid=0009-0006-1538-4117]
 \cormark[1]
-\ead{author@example.com}
-\affiliation[1]{organization={Department},
-            city={City},
-            country={Country}}
+\ead{muthana.ali.ie25@nahrainuniv.edu.iq}
+
+\author[1]{Ammar Ibrahim Majeed}[orcid=0000-0002-0411-3024]
+
+\affiliation[1]{organization={College of Information Engineering, Al-Nahrain University},
+            city={Baghdad},
+            country={Iraq}}
 \cortext[1]{Corresponding author.}
 
 \input{sections/abstract}

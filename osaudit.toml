@@ -1,0 +1,112 @@
+schema = "https://github.com/ASSERT-KTH/assert-research-agent/blob/main/schemas/audit-v1.json"
+
+# Open-science audit of the paper (https://github.com/ASSERT-KTH/osaudit).
+# Every number the paper prints is traced to a results file in paper/results/,
+# to a derivation from one, or to an allow entry that says where it comes from.
+# The scripts in paper/scripts/numbers/ write the results; each docstring
+# gives the `osaudit run` command that records its provenance.
+
+[paper]
+tex = ["paper/sections/*.tex", "paper/tables/*.tex"]
+
+[results]
+files = ["paper/results/*.json"]
+instruments = ["paper/scripts/numbers/*.py"]
+
+# ------------------------------------------------------------ derived numbers
+# Percentages that also match unrelated values by chance, named explicitly.
+
+[[numbers.derive]]
+value = "24%"
+expr = "experiment.ours_vs_xie.turns.saving"
+
+[[numbers.derive]]
+value = "10%"
+expr = "experiment.ours_vs_xie.energy.saving"
+
+[[numbers.derive]]
+value = "1%"
+expr = "experiment.ours_vs_xie.length.saving"
+
+[[numbers.derive]]
+value = "0.13%"
+expr = "experiment.pso_vs_ga.mean_excess"
+
+[[numbers.derive]]
+value = "42%"
+expr = "experiment.ours_vs_same_direction.connection_length.saving"
+
+[[numbers.derive]]
+value = "26%"
+expr = "planner.turn_share.energy_direction_ga.mean"
+
+[[numbers.derive]]
+value = "31%"
+expr = "planner.turn_share.xie2024.mean"
+
+[[numbers.derive]]
+value = "20%"
+expr = "planner.turn_share.all.min"
+
+[[numbers.derive]]
+value = "40%"
+expr = "planner.turn_share.all.max"
+
+# Problem size of a 10-cell lawn, printed as mantissas of 10^6 and 10^12.
+
+[[numbers.derive]]
+value = "3.6"
+expr = "model.orders_10_cells / 1000000"
+
+[[numbers.derive]]
+value = "1.1"
+expr = "model.variant_assignments_10_cells / 1000000000000"
+
+# ------------------------------------------------------------ numbers from outside the study
+
+[[numbers.allow]]
+value = "2024"
+reason = "publication year of the baseline paper"
+cite = "xie_hybrid_2024"
+file = "paper/sections/abstract.tex"
+
+[[numbers.allow]]
+value = "11"
+reason = "equation numbers 11-12 of the baseline paper"
+cite = "xie_hybrid_2024"
+file = "paper/sections/experimental-setup.tex"
+
+[[numbers.allow]]
+value = "7.8%"
+reason = "average energy saving reported by Wu et al. (7.82 %)"
+cite = "wu_field_2023"
+file = "paper/sections/related-work.tex"
+
+[[numbers.allow]]
+value = "800"
+reason = "outer width of the chassis frame, from the faculty's frame drawing (2026-06-19), noted in src/lawn_mower_robot/config/robot/faculty_robot.yaml"
+file = "paper/sections/robot-energy-model.tex"
+line = 10
+
+[[numbers.allow]]
+value = "800"
+reason = "outer width of the chassis frame, from the faculty's frame drawing (2026-06-19), noted in src/lawn_mower_robot/config/robot/faculty_robot.yaml"
+file = "paper/sections/robot-energy-model.tex"
+line = 129
+
+[[numbers.allow]]
+value = "6000"
+reason = "rated speed of the blade motor, from the faculty manuscript, noted in src/lawn_mower_robot/config/robot/faculty_robot.yaml"
+file = "paper/sections/robot-energy-model.tex"
+
+[[numbers.allow]]
+value = "14"
+reason = "contact rating (20 A at 14 V DC) of the relay SRA-05VDC-CL on the PWM relay module, from the relay's datasheet"
+file = "paper/sections/robot-energy-model.tex"
+line = 32
+
+[[numbers.allow]]
+value = "14"
+reason = "contact rating (20 A at 14 V DC) of the relay SRA-05VDC-CL on the PWM relay module, from the relay's datasheet"
+file = "paper/sections/robot-energy-model.tex"
+line = 155
