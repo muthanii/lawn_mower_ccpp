@@ -3,26 +3,26 @@
 
 \subsection{Coverage path planning}
 
-Coverage path planning has been surveyed by Choset~\cite{chosetCoverageRoboticsSurvey2001} and by Galceran and Carreras~\cite{galceranSurveyCoveragePath2013}, and for mower robots in particular by Liu et al.~\cite{liuApplicationPathPlanning2024}.
+Coverage path planning has been surveyed by Choset~\cite{choset_coverage_2001} and by Galceran and Carreras~\cite{galceran_survey_2013}, and for mower robots in particular by Liu et al.~\cite{liu_application_2024}.
 Liu et al.\ describe hybrid planners in three stages: split the area into sub-regions and cover each with a simple pattern, search for the order of the sub-regions, and plan the transfer paths between them.
 Our planner follows this scheme.
-For the first stage, the boustrophedon cell decomposition of Choset~\cite{chosetCoverageKnownSpaces2000} splits a polygon with holes into cells that can each be covered by back-and-forth lanes, and it underlies several recent planners for lawn mowers~\cite{sigurdarson2023coverage,li2026simple}.
-Other mower planners use Voronoi partitions~\cite{huangNovelSolutionRapid2021} or learn the coverage policy with deep reinforcement learning~\cite{chenCompleteCoveragePath2025}.
+For the first stage, the boustrophedon cell decomposition of Choset~\cite{choset_coverage_2000} splits a polygon with holes into cells that can each be covered by back-and-forth lanes, and it underlies several recent planners for lawn mowers~\cite{sigurdarson2023coverage,li2026simple}.
+Other mower planners use Voronoi partitions~\cite{huang_novel_2021} or learn the coverage policy with deep reinforcement learning~\cite{chen_complete_2025}.
 
 The sweep direction of a decomposition has long been known to matter.
-Huang~\cite{huangOptimalLinesweepbasedDecompositions2001} showed that for a convex polygon the direction with the fewest lanes, and so the fewest turns, is parallel to one of its edges, and chose the direction by that count.
-Bähnemann et al.~\cite{bahnemannRevisitingBoustrophedonCoverage2019} went further for aerial coverage: they treat the sweep direction of every cell as part of a generalised travelling salesman problem and choose the sweeps and the order together.
+Huang~\cite{huang_optimal_2001} showed that for a convex polygon the direction with the fewest lanes, and so the fewest turns, is parallel to one of its edges, and chose the direction by that count.
+Bähnemann et al.~\cite{bahnemann_revisiting_2019} went further for aerial coverage: they treat the sweep direction of every cell as part of a generalised travelling salesman problem and choose the sweeps and the order together.
 In this line of work the criterion is the number of lanes or turns, or a path cost of a flying vehicle. A skid-steer ground robot pays energy for every turn, and these criteria count that cost only indirectly.
 
 \subsection{Soft computing for ordering sub-regions}
 
 Once the area is split, the order of the sub-regions is a sequencing problem related to the travelling salesman problem, and soft computing methods are a common way to solve it.
-Hameed et al.~\cite{hameedOptimizedFieldCoverage2013} used a GA to order the blocks of an agricultural field with obstacle areas.
-Wu et al.~\cite{wuFieldCompleteCoverage2023} extended the GA chromosome to pairs with multi-point mutation and a multi-objective fitness; on irregular fields their planner reduced repeated area and U-turns, and they report an energy saving of 7.8\% on average.
-Han et al.~\cite{hanResearchCompleteCoverage2024} guided the GA mutation with a Markov chain and reduced path length, turns and repeated area.
+Hameed et al.~\cite{hameed_optimized_2013} used a GA to order the blocks of an agricultural field with obstacle areas.
+Wu et al.~\cite{wu_field_2023} extended the GA chromosome to pairs with multi-point mutation and a multi-objective fitness; on irregular fields their planner reduced repeated area and U-turns, and they report an energy saving of 7.8\% on average.
+Han et al.~\cite{han_research_2024} guided the GA mutation with a Markov chain and reduced path length, turns and repeated area.
 Xie et al.~\cite{xie2023orchard} applied an improved PSO to the paths of an orchard mower.
 
-Xie et al.~\cite{xieHybridGeneticAnt2024}, whose method is our baseline, plan the coverage of a gardening robot in three steps.
+Xie et al.~\cite{xie_hybrid_2024}, whose method is our baseline, plan the coverage of a gardening robot in three steps.
 They split an occupancy grid into rectangles by extending the obstacle edges, order the rectangles as a closed travelling salesman tour over their centre points with Euclidean distances, and join them with A* on the grid.
 The tour is searched first by a GA and then by an ant colony whose initial pheromone is raised along the best GA tour, with weights and evaporation that change over the iterations.
 Each next rectangle is entered at the corner nearest to the robot.
@@ -32,11 +32,11 @@ In this group the objective of the search is a distance, a turn count, or a weig
 \subsection{Energy models of skid-steer robots}
 
 The power that a skid-steer vehicle needs to turn comes from the lateral sliding of its wheels or tracks, which Wong~\cite{wong2008ground} describes with a turning resistance moment.
-Morales et al.\ modelled and identified the power of skid-steer tracked~\cite{morales2009power} and wheeled~\cite{moralesSimplifiedPowerConsumption2010} robots on hard ground, and Yu et al.~\cite{yuDynamicModelingSkidsteered2009} built a dynamic model of a four-wheel skid-steer robot and identified its friction values on two surfaces.
+Morales et al.\ modelled and identified the power of skid-steer tracked~\cite{morales2009power} and wheeled~\cite{morales_simplified_2010} robots on hard ground, and Yu et al.~\cite{yu_dynamic_2009} built a dynamic model of a four-wheel skid-steer robot and identified its friction values on two surfaces.
 Several authors have used such models for planning.
 Pentzer et al.~\cite{pentzer2016energy} plan point-to-point paths of a skid-steer vehicle by energy over mixed surfaces.
-Dogru and Marques characterised the power of a skid-steer field robot and used it to optimise headland turns~\cite{dogru2019headland}, and they later planned online coverage under an energy limit~\cite{dogruECOCPPEnergyConstrained2022}.
-Baras and Dasygenis~\cite{barasUGVCoveragePath2023} reduce the turns of ground vehicles in multi-robot coverage to save energy.
+Dogru and Marques characterised the power of a skid-steer field robot and used it to optimise headland turns~\cite{dogru2019headland}, and they later planned online coverage under an energy limit~\cite{dogru_eco-cpp_2022}.
+Baras and Dasygenis~\cite{baras_ugv_2023} reduce the turns of ground vehicles in multi-robot coverage to save energy.
 We found few coverage planners that put a skid-steer turning model inside the objective that orders the cells and chooses the decomposition direction.
 
 \subsection{Fuzzy path tracking}
@@ -48,4 +48,4 @@ We use one to steer the robot along the straight segments of the plan.
 
 Our planner minimises the battery energy of the whole path under a skid-steer model, and it uses the same energy to choose the decomposition direction.
 For each order, it also chooses the entry corner and sweep angle of every cell exactly, by dynamic programming.
-We test it against a re-implementation of Xie et al.~\cite{xieHybridGeneticAnt2024} on shared cells and transitions, so that the comparison isolates the planning decisions.
+We test it against a re-implementation of Xie et al.~\cite{xie_hybrid_2024} on shared cells and transitions, so that the comparison isolates the planning decisions.

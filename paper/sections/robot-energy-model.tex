@@ -60,7 +60,7 @@ At forward speed $v$ and yaw rate $\omega$, the ground speeds of the two sides a
 \begin{equation}
 v_{\mathrm{L,R}} = v \mp \omega \chi B / 2,
 \end{equation}
-where $B$ is the track width and $\chi \geq 1$ is the expansion factor of the instantaneous centres of rotation, which accounts for the slip of the wheels in a turn~\cite{yuDynamicModelingSkidsteered2009}.
+where $B$ is the track width and $\chi \geq 1$ is the expansion factor of the instantaneous centres of rotation, which accounts for the slip of the wheels in a turn~\cite{yu_dynamic_2009}.
 Rolling resistance on both sides needs the power
 \begin{equation}
 P_{\mathrm{roll}} = \mu_r \frac{mg}{2} \left( |v_{\mathrm{L}}| + |v_{\mathrm{R}}| \right),
@@ -103,7 +103,7 @@ On the plans of seed~0, turns take 26 to 31\% of the energy, depending on the me
 \label{sec:robot-parameters}
 
 The faculty robot has not been measured yet: its mass, its track width and wheelbase, and the friction values on grass are still open.
-Until they are, the experiments use the parameters of a Pioneer~3-AT, a small four-wheel skid-steer robot for which Yu et al.~\cite{yuDynamicModelingSkidsteered2009} identified the terrain values on a vinyl laboratory floor.
+Until they are, the experiments use the parameters of a Pioneer~3-AT, a small four-wheel skid-steer robot for which Yu et al.~\cite{yu_dynamic_2009} identified the terrain values on a vinyl laboratory floor.
 Table~\ref{tab:robot-parameters} lists both robots, with the source of every value.
 The Pioneer~3-AT is much smaller and lighter than the faculty robot, so the absolute energies in Section~\ref{sec:results} do not describe the faculty robot.
 The comparison between methods depends on the ratio of turn cost to straight cost, which we discuss in Section~\ref{sec:discussion}.
@@ -114,7 +114,7 @@ The fuse ratings, the DC-DC converters and the controller board appear as typica
 
 \begin{table}[t]
 \centering
-\caption{Robot parameters. P3-AT: the Pioneer 3-AT placeholder used in the experiments. Faculty: the faculty robot, where known. Sources: D, datasheet; Y, Yu et al.~\cite{yuDynamicModelingSkidsteered2009}; U, the official ROS description of the Pioneer 3-AT; C, computed from other values; A, assumption; F, faculty manuscript and frame drawing; ``--'', still to be measured.}
+\caption{Robot parameters. P3-AT: the Pioneer 3-AT placeholder used in the experiments. Faculty: the faculty robot, where known. Sources: D, datasheet; Y, Yu et al.~\cite{yu_dynamic_2009}; U, the official ROS description of the Pioneer 3-AT; C, computed from other values; A, assumption; F, faculty manuscript and frame drawing; ``--'', still to be measured.}
 \label{tab:robot-parameters}
 \small
 \begin{tabular}{l l r l r l}
