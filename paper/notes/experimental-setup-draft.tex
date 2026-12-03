@@ -10,12 +10,12 @@
 
 % DRAFT. Citation keys follow the Better BibTeX default (author + short title + year).
 % Add these references in Zotero and check that the keys match:
-%   xieHybridGeneticAnt2024             Xie et al. (2024), the HGACO baseline
-%   yuDynamicModelingSkidsteered2009    Yu et al. (2009), Pioneer 3-AT terrain values
+%   xie_hybrid_2024             Xie et al. (2024), the HGACO baseline
+%   yu_dynamic_2009    Yu et al. (2009), Pioneer 3-AT terrain values
 %   goldbergAllelesLociTraveling1985    Goldberg and Lingle (1985), PMX
-%   wilcoxonIndividualComparisonsRanking1945  Wilcoxon (1945), signed-rank test
+%   wilcoxon_individual_1945  Wilcoxon (1945), signed-rank test
 %   holmSimpleSequentiallyRejective1979 Holm (1979), multiple-test correction
-%   kerbySimpleDifferenceFormula2014    Kerby (2014), rank-biserial correlation
+%   kerby_simple_2014    Kerby (2014), rank-biserial correlation
 %
 % TODO before submission: replace the placeholder robot (Section robot) with the
 % faculty robot, regenerate the tables, and fill in the hardware used for timing.
@@ -29,7 +29,7 @@ Each method receives the same compute budget and the same random seeds.
 
 % TODO: faculty robot. The values below are the Pioneer 3-AT placeholder.
 The energy model uses the parameters of a Pioneer 3-AT skid-steer robot: mass 12.0~kg, track width 0.394~m and wheelbase 0.268~m.
-The rolling resistance coefficient (0.0371) and the lateral friction coefficient (0.4437) are those identified by Yu et al.\ for this robot \cite{yuDynamicModelingSkidsteered2009}.
+The rolling resistance coefficient (0.0371) and the lateral friction coefficient (0.4437) are those identified by Yu et al.\ for this robot \cite{yu_dynamic_2009}.
 The robot drives straight segments at its maximum linear speed of 0.7~m/s and turns in place at its maximum yaw rate of $140^\circ$/s.
 The drivetrain efficiency is set to 0.6 and the auxiliary power to zero.
 The cutting width, and therefore the lane spacing, is $w = 0.5$~m.
@@ -75,7 +75,7 @@ The energy-aware GA and PSO of Section~\ref{sec:method-ordering}.
 The GA is the main form of our method; the PSO is reported as a variant.
 
 \paragraph{Xie et al.}
-We re-implemented the hybrid genetic ant colony optimisation (HGACO) of Xie et al.\ \cite{xieHybridGeneticAnt2024}, the closest published method to ours.
+We re-implemented the hybrid genetic ant colony optimisation (HGACO) of Xie et al.\ \cite{xie_hybrid_2024}, the closest published method to ours.
 Xie et al.\ order the sub-regions as a closed travelling salesman tour over their centre points with Euclidean distances, and measure path length, turns and coverage only after planning.
 A GA with partially mapped crossover \cite{goldbergAllelesLociTraveling1985} and inversion mutation searches first; its best tour then raises the initial pheromone of an ant system, whose weights $\alpha$ and $\beta$ follow a sigmoid and whose evaporation rate follows a Gaussian density over the iterations.
 Each next cell is entered at the corner nearest to the robot.
@@ -87,7 +87,7 @@ We report this method as a re-implementation and do not compare with the numbers
 
 \begin{table}[t]
 \centering
-\caption{Details of Xie et al.\ \cite{xieHybridGeneticAnt2024} that the paper leaves open, and the interpretation used here.}
+\caption{Details of Xie et al.\ \cite{xie_hybrid_2024} that the paper leaves open, and the interpretation used here.}
 \label{tab:xie-interpretation}
 \small
 \begin{tabular}{p{0.3\linewidth} p{0.62\linewidth}}
@@ -150,11 +150,11 @@ For every run we record the following quantities of the complete path, from the 
 
 Runs of two methods are paired by lawn and seed.
 For each pair we compute the relative difference $d = 100\,(x_{\mathrm{ours}} / x_{\mathrm{other}} - 1)$ in percent.
-On each lawn, a two-sided Wilcoxon signed-rank test \cite{wilcoxonIndividualComparisonsRanking1945} over the ten seeds tests whether $d$ is centred on zero, and the $p$-values are corrected for the ten lawns with the Holm method \cite{holmSimpleSequentiallyRejective1979}.
+On each lawn, a two-sided Wilcoxon signed-rank test \cite{wilcoxon_individual_1945} over the ten seeds tests whether $d$ is centred on zero, and the $p$-values are corrected for the ten lawns with the Holm method \cite{holmSimpleSequentiallyRejective1979}.
 With ten seeds, the smallest attainable $p$-value is $2/2^{10} \approx 0.002$, or 0.020 after the correction.
 Across lawns, the same test is applied to the mean difference of each lawn, because seeds on the same lawn are not independent.
 Pairs with no difference are left out of the tests.
-As effect size we report the matched-pairs rank-biserial correlation $r = (W^{+} - W^{-})/(W^{+} + W^{-})$ \cite{kerbySimpleDifferenceFormula2014}, which is $-1$ when our method is lower in every pair.
+As effect size we report the matched-pairs rank-biserial correlation $r = (W^{+} - W^{-})/(W^{+} + W^{-})$ \cite{kerby_simple_2014}, which is $-1$ when our method is lower in every pair.
 
 \subsection{Implementation}
 \label{sec:setup-implementation}
