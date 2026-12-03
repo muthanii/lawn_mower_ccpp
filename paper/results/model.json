@@ -1,0 +1,345 @@
+{
+ "blade_off_move_m": 3.0,
+ "brute_force_cells": 8,
+ "budget": 20000,
+ "cells_range": [
+  7,
+  13
+ ],
+ "clearance_m": 0.25,
+ "corners": 4,
+ "directions": 8,
+ "electronics": {
+  "channels": {
+   "blade": 6,
+   "left": 2,
+   "mode": 5,
+   "right": 1
+  },
+  "command_timeout_s": 0.5
+ },
+ "energy": {
+  "straight_j_per_m": 7.2765343,
+  "straight_start_j": 4.900000000000006,
+  "turn90_in_metres": 3.3268003884113284,
+  "turn90_j": 24.207577135528354
+ },
+ "faculty": {
+  "battery": {
+   "capacity": 100.0,
+   "voltage": 25.6
+  },
+  "drive": {
+   "drivetrain_efficiency": "TODO",
+   "gear_ratio": "TODO",
+   "wheel_count": 4,
+   "wheel_max_speed": "TODO",
+   "wheel_max_torque": "TODO"
+  },
+  "electrical": {
+   "auxiliary_power": "TODO"
+  },
+  "gazebo": {
+   "chassis_mesh": null,
+   "chassis_mesh_offset_z": null,
+   "model_name": "faculty_robot",
+   "wheel_mesh": null
+  },
+  "geometry": {
+   "body_height": "TODO",
+   "body_length": 1.2,
+   "body_width": "TODO",
+   "track_width": "TODO",
+   "wheel_radius": 0.165,
+   "wheel_width": "TODO",
+   "wheelbase": "TODO"
+  },
+  "inertia": {
+   "mass": "TODO",
+   "wheel_mass": "TODO",
+   "yaw_inertia": "TODO"
+  },
+  "limits": {
+   "max_angular_acceleration": "TODO",
+   "max_angular_speed": "TODO",
+   "max_linear_acceleration": "TODO",
+   "max_linear_speed": 1.2
+  },
+  "motor": {
+   "count": 4,
+   "rated_current": 10.0,
+   "rated_power": 250.0,
+   "rated_voltage": 24.0
+  },
+  "mower": {
+   "blade_power": 500.0,
+   "cutting_width": "TODO"
+  },
+  "terrain": {
+   "icr_expansion_factor": "TODO",
+   "lateral_friction": "TODO",
+   "longitudinal_friction": "TODO",
+   "longitudinal_slip": "TODO",
+   "rolling_resistance": "TODO"
+  }
+ },
+ "faculty_blade_current_a": 20.833333333333332,
+ "faculty_length_mm": 1200,
+ "fuzzy": {
+  "cross_track_m": [
+   -0.3,
+   -0.15,
+   0.0,
+   0.15,
+   0.3
+  ],
+  "heading_rad": [
+   -0.4,
+   -0.2,
+   0.0,
+   0.2,
+   0.4
+  ],
+  "rules": 25,
+  "steer_levels": [
+   -0.8,
+   -0.4,
+   0.0,
+   0.4,
+   0.8
+  ]
+ },
+ "ga": {
+  "crossover_rate": 0.9,
+  "elites": 2,
+  "evaluations": 20000,
+  "mutation_rate": 0.3,
+  "population": 50,
+  "tournament": 3,
+  "unique": true,
+  "weights": [
+   [
+    "energy",
+    1.0
+   ]
+  ]
+ },
+ "ga_unique_tries": 10,
+ "lawn_count": 10,
+ "lawns": {
+  "backyard": {
+   "area_m2": 396,
+   "cells": 7
+  },
+  "garden": {
+   "area_m2": 689,
+   "cells": 10
+  },
+  "l_shape": {
+   "area_m2": 452,
+   "cells": 7
+  },
+  "park_trees": {
+   "area_m2": 975,
+   "cells": 13
+  },
+  "random_1": {
+   "area_m2": 576,
+   "cells": 10
+  },
+  "random_2": {
+   "area_m2": 583,
+   "cells": 10
+  },
+  "random_3": {
+   "area_m2": 591,
+   "cells": 7
+  },
+  "sports_edge": {
+   "area_m2": 1280,
+   "cells": 13
+  },
+  "three_beds": {
+   "area_m2": 400,
+   "cells": 10
+  },
+  "two_beds": {
+   "area_m2": 216,
+   "cells": 7
+  }
+ },
+ "min_p_holm_ten_lawns": 0.01953125,
+ "min_p_ten_seeds": 0.001953125,
+ "orders_10_cells": 3628800,
+ "orders_7_cells": 5040,
+ "pioneer3at": {
+  "battery": {
+   "capacity": 21.6,
+   "voltage": 12.0
+  },
+  "drive": {
+   "drivetrain_efficiency": 0.6,
+   "gear_ratio": 49.8,
+   "wheel_count": 4,
+   "wheel_max_speed": 9.78,
+   "wheel_max_torque": 6.3
+  },
+  "electrical": {
+   "auxiliary_power": 0.0
+  },
+  "gazebo": {
+   "chassis_mesh": "model://pioneer3at/meshes/chassis.dae",
+   "chassis_mesh_offset_z": 0.06,
+   "model_name": "pioneer3at",
+   "wheel_mesh": "model://pioneer3at/meshes/wheel.dae"
+  },
+  "geometry": {
+   "body_height": 0.277,
+   "body_length": 0.508,
+   "body_width": 0.497,
+   "track_width": 0.394,
+   "wheel_radius": 0.111,
+   "wheel_width": 0.075,
+   "wheelbase": 0.268
+  },
+  "inertia": {
+   "mass": 12.0,
+   "wheel_mass": 1.2,
+   "yaw_inertia": 0.505
+  },
+  "limits": {
+   "max_angular_acceleration": 100,
+   "max_angular_speed": 140,
+   "max_linear_acceleration": 0.3,
+   "max_linear_speed": 0.7
+  },
+  "motor": {
+   "count": 4,
+   "rated_current": 5.5,
+   "rated_power": 66.0,
+   "rated_voltage": 12.0
+  },
+  "mower": {
+   "blade_power": null,
+   "cutting_width": 0.5
+  },
+  "terrain": {
+   "icr_expansion_factor": 1.5,
+   "lateral_friction": 0.4437,
+   "longitudinal_friction": 1.0,
+   "longitudinal_slip": 0.0,
+   "rolling_resistance": 0.0371
+  }
+ },
+ "pioneer3at_footprint_mm": [
+  508,
+  497
+ ],
+ "pso": {
+  "cognitive": 1.49618,
+  "evaluations": 20000,
+  "inertia": 0.7298,
+  "max_velocity": 1.0,
+  "neighbours": 1,
+  "particles": 60,
+  "restart": 20,
+  "social": 1.49618,
+  "weights": [
+   [
+    "energy",
+    1.0
+   ]
+  ]
+ },
+ "random_lawn_cell_range": [
+  6,
+  15
+ ],
+ "screen_evaluations": 500,
+ "sweep_angles_deg": [
+  0.0,
+  45.0,
+  90.0,
+  135.0
+ ],
+ "tracker_capture_m": 0.6,
+ "tuning": {
+  "budgets": [
+   1000,
+   2000
+  ],
+  "lawns": 10,
+  "obstacles": [
+   1,
+   2
+  ],
+  "runs_per_setting": 60,
+  "seeds": 3,
+  "settings": 5,
+  "size_m": [
+   24.0,
+   16.0
+  ]
+ },
+ "variant_assignments_10_cells": 1099511627776,
+ "variants": 16,
+ "width_m": 0.5,
+ "xie": {
+  "alpha": 8.0,
+  "ants": 100,
+  "beta": 1.0,
+  "crossover_rate": 0.5,
+  "deposit": 100.0,
+  "evaluations": 20000,
+  "ga_share": 0.5,
+  "mu": 0.95,
+  "mutation_rate": 0.9,
+  "population": 400,
+  "rho_mean": 0.0,
+  "rho_sigma": 1.0,
+  "sigmoid_span": 6.0,
+  "tau_ga": 2.0,
+  "tau_low": 0.5,
+  "tau_plain": 1.0,
+  "turn_weight": 1.0
+ },
+ "yaw_gain": {
+  "limits": [
+   0.4,
+   2.5
+  ],
+  "min_rate": 0.1,
+  "time_constant": 1.0
+ },
+ "provenance": {
+  "schema": "https://github.com/ASSERT-KTH/assert-research-agent/blob/main/schemas/provenance-v1.json",
+  "command": [
+   "uv",
+   "run",
+   "-q",
+   "--no-project",
+   "--with-requirements",
+   "paper/scripts/numbers/requirements.txt",
+   "python",
+   "paper/scripts/numbers/model.py"
+  ],
+  "cwd": ".",
+  "inputs": [
+   {
+    "path": "src/lawn_mower_robot/config/robot/pioneer3at.yaml",
+    "sha256": "52c67fc360df9436612d34580fae777d520165187fb7104cd4ef70b324a9c83d"
+   },
+   {
+    "path": "src/lawn_mower_robot/config/robot/faculty_robot.yaml",
+    "sha256": "6cc5f011da58b893a714f2ec55eac7d381499c2b494f987b7d57b57b5bf3e47d"
+   },
+   {
+    "path": "src/lawn_mower_electronics/config/faculty_robot.yaml",
+    "sha256": "0a4fb3fb0974ddcec44abd0922d57e5c1fb79a9cbab0e9c39d4fbb690294ad36"
+   }
+  ],
+  "commit": "e78efbdb27e71e545bf0a4f09a03165991eb21f9",
+  "now": "2026-12-03T09:06:28+00:00",
+  "osaudit": "0.7.0"
+ }
+}
