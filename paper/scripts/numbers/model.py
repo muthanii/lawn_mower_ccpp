@@ -63,7 +63,7 @@ def lawns(cost):
     for lawn in maps.shared_lawns():
         problem = build_problem(lawn.area, maps.DEFAULT_WIDTH, cost, start=lawn.start,
                                 sweep_angles=tuple(math.radians(a) for a in experiment.SWEEP_ANGLES_DEG))
-        out[lawn.name] = {'cells': len(problem.cells), 'area_m2': lawn.area.area}
+        out[lawn.name] = {'cells': len(problem.cells), 'area_m2': round(lawn.area.area)}  # as printed
     return out
 
 
@@ -90,6 +90,11 @@ def main():
         'corners': corners,
         'variants': variants,
         'orders_10_cells': tenfold,
+        'orders_7_cells': math.factorial(7),
+        'pioneer3at_footprint_mm': [round(1000 * v) for v in (
+            raw_values(os.path.join(CONFIG, 'pioneer3at.yaml'))['geometry']['body_length'],
+            raw_values(os.path.join(CONFIG, 'pioneer3at.yaml'))['geometry']['body_width'])],
+        'faculty_length_mm': round(1000 * faculty['geometry']['body_length']),
         'variant_assignments_10_cells': variants ** 10,
         'budget': experiment.Settings().budget,
         'directions': direction.CANDIDATE_LIMIT,

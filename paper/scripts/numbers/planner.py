@@ -104,6 +104,8 @@ def convergence(rows):
             if reached:
                 medians[name] = float(np.median(reached))
         out[label] = {'runs': SEEDS * len(optimum), 'hits': hits,
+                      'median_min_rounded': round(min(medians.values())),
+                      'median_max_rounded': round(max(medians.values())),
                       'median_evaluations': medians,
                       'median_min': min(medians.values()), 'median_max': max(medians.values())}
     out['lawns'] = len(optimum)
@@ -117,7 +119,7 @@ def tuning_results():
     for method, setting in best.items():
         k = tuning.GRIDS[method].index(setting)
         runs = [r for r in rows if r['method'] == method and r['setting'] == k]
-        out[method] = {'setting': setting, 'hits': sum(r['gap'] <= tuning.TOLERANCE for r in runs),
+        out[method] = {'setting': setting, 'hits': int(sum(r['gap'] <= tuning.TOLERANCE for r in runs)),
                        'runs': len(runs)}
     return out
 

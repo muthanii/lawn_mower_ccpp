@@ -9,9 +9,9 @@ The results below use the Pioneer~3-AT placeholder (Section~\ref{sec:setup-robot
 
 Table~\ref{tab:ordering-energy} gives the energy of every method on every lawn, and Fig.~\ref{fig:energy-results}(a) shows the paired differences seed by seed.
 Our method needed less energy than Xie et al.\ on every lawn and with every seed.
-The mean difference over the lawns is $-10.3$\%, from $-6.4$\% on \texttt{random\_3} to $-14.2$\% on \texttt{two\_beds}.
+The mean difference over the lawns is $-$10.3\%, from $-$6.4\% on \texttt{random\_3} to $-$14.2\% on \texttt{two\_beds}.
 On each lawn the difference is significant at the smallest $p$-value that ten seeds allow after the Holm correction ($p = 0.020$), and across the lawns $p = 0.002$ with $r = -1.00$.
-Against the ordering of Xie et al.\ on the same decomposition, the difference is $-3.3$\% ($p = 0.002$, $r = -1.00$; Table~\ref{tab:ordering-metrics}).
+Against the ordering of Xie et al.\ on the same decomposition, the difference is $-$3.3\% ($p = 0.002$, $r = -1.00$; Table~\ref{tab:ordering-metrics}).
 
 Our search returned the same plan, or nearly the same, with every seed: the standard deviation over seeds is below 0.01~kJ on nine lawns and 0.03~kJ on \texttt{sports\_edge}.
 The PSO variant of our ordering came within 0.4\% of the GA on every lawn (0.13\% on average).
@@ -21,8 +21,8 @@ The length-and-turns ablation, which shares the transition table and the exact v
 \label{sec:results-split}
 
 Fig.~\ref{fig:energy-results}(b) splits the gain into the part due to the direction and the part due to the ordering.
-The ordering of Xie et al.\ on our direction used 7.3\% less energy than on the default direction (from $-4.4$\% on \texttt{random\_3} to $-11.0$\% on \texttt{garden}).
-Our ordering on that same direction saved a further 3.3\% (from $-2.1$\% to $-4.6$\%).
+The ordering of Xie et al.\ on our direction used 7.3\% less energy than on the default direction (from $-$4.4\% on \texttt{random\_3} to $-$11.0\% on \texttt{garden}).
+Our ordering on that same direction saved a further 3.3\% (from $-$2.1\% to $-$4.6\%).
 Both parts are negative on every lawn.
 The direction choice picked lanes along $x$ on all ten lawns, against the default along $y$.
 
@@ -36,9 +36,9 @@ Our ordering on that direction needs 8.92~kJ and 112 turns. It visits the cells 
 
 Table~\ref{tab:ordering-metrics} compares the two methods on the measures that Xie et al.\ report.
 Our plans have 24.4\% fewer turns ($p = 0.002$).
-Their path length is about the same: $-1.0$\% on average, not significant ($p = 0.275$), and longer than that of Xie et al.\ on three of the ten lawns.
+Their path length is about the same: $-$1.0\% on average, not significant ($p = 0.275$), and longer than that of Xie et al.\ on three of the ten lawns.
 The connection length falls by 17.9\% on average, but this is not significant across the lawns either ($p = 0.432$).
-Coverage is 95.1\% against 95.9\%, a loss of 0.8 points that is consistent over the lawns ($p = 0.002$).
+Coverage is 95.1\% against 95.9\%, a loss of 0.7 points that is consistent over the lawns ($p = 0.002$).
 It comes from the unmowed band at the lane ends (Section~\ref{sec:setup-metrics}), which lies elsewhere when the lanes run in another direction.
 The energy per mowed area, which corrects for this, falls by 9.6\%.
 Overlap does not change significantly.
@@ -50,7 +50,7 @@ The connection length there falls by 42\%, the largest relative change in the ta
 \label{sec:results-search}
 
 Fig.~\ref{fig:convergence} shows how far the best plan of each search is from the exact optimum as the search goes on, on the four 7-cell lawns.
-The GA found the exact optimum in all 40 runs, at a median of 350 to 650 evaluations depending on the lawn.
+The GA found the exact optimum in all 40 runs, at a median of 348 to 637 evaluations depending on the lawn.
 The PSO found it in 36 of the 40 runs.
 On these lawns, 20\,000 evaluations are thus far more than the searches need.
 

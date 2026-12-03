@@ -66,6 +66,7 @@ def main(path):
     out = {
         'lawns': len(lawns),
         'seeds': len({r['seed'] for r in rows if r['method'] == OURS}),
+        'last_seed': max(int(r['seed']) for r in rows if r['method'] == OURS),
         'runs_per_method': sum(1 for r in rows if r['method'] == OURS),
         'ours_vs_xie': {m: saving(rows, OURS, XIE, m) for m in METRICS},
         'ours_vs_same_direction': {m: saving(rows, OURS, SAME, m) for m in METRICS},

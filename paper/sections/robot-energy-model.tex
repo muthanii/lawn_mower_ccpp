@@ -30,7 +30,7 @@ We set the receiver failsafe so that channels~5 and~6 go low when the link is lo
 
 The blade is switched by a PWM relay module (RLY1 in Fig.~\ref{fig:power-schematic}), which the controller drives with its BLADE pulse.
 Its contacts are rated 20~A at 14~V~DC.
-The blade motor draws about 21~A at 24~V, which is beyond that rating, so the relay switches only the coil of the blade contactor K1, and K1 carries the blade current.
+The blade motor draws 20.8~A at 24~V, which is beyond that rating, so the relay switches only the coil of the blade contactor K1, and K1 carries the blade current.
 The emergency stop S1 cuts the 24~V drive bus, which feeds the motor driver, the blade and the coil of K1.
 The logic supply is taken before S1, so the controller stays powered, sees the stop and latches it.
 
@@ -97,7 +97,7 @@ In a point turn the rolling term remains, because both sides still roll, at spee
 Fig.~\ref{fig:energy-model}(a,b) plots both functions for the placeholder robot of Section~\ref{sec:robot-parameters}.
 A straight costs 7.3~J per metre after a fixed 4.9~J to reach speed.
 A 90$^\circ$ turn costs 24~J, as much as 3.3~m of straight driving.
-On the plans of seed~0, turns take 26 to 31\% of the energy, depending on the method and the lawn (Fig.~\ref{fig:energy-model}c).
+On the plans of seed~0, turns take on average 26\% of the energy of our plans and 31\% of those of Xie et al., and from 20\% to 40\% on single lawns (Fig.~\ref{fig:energy-model}c).
 
 \subsection{Parameters}
 \label{sec:robot-parameters}
