@@ -110,3 +110,23 @@ value = "14"
 reason = "contact rating (20 A at 14 V DC) of the relay SRA-05VDC-CL on the PWM relay module, from the relay's datasheet"
 file = "paper/sections/robot-energy-model.tex"
 line = 155
+
+# Hardware of the run behind paper/data/ordering-pioneer3at-direction.csv,
+# read from the machine on 2026-12-03 (Windows: TotalPhysicalMemory 31.8 GB;
+# WSL2: free 15.5 GiB; /etc/os-release Ubuntu 26.04.1 LTS).
+
+[[numbers.allow]]
+value = "32"
+reason = "memory of the laptop that ran the experiment (31.8 GB reported by Windows)"
+file = "paper/sections/experimental-setup.tex"
+
+[[numbers.allow]]
+value = "16"
+reason = "memory available to WSL2 on that laptop (15.5 GiB reported by free)"
+file = "paper/sections/experimental-setup.tex"
+line = 161
+
+[[numbers.allow]]
+value = "26.04"
+reason = "Ubuntu release of the experiment machine (/etc/os-release)"
+file = "paper/sections/experimental-setup.tex"

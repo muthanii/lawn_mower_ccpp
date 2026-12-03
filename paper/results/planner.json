@@ -105,11 +105,11 @@
   "inputs": [
    {
     "path": "paper/data/ordering-pioneer3at-direction.csv",
-    "sha256": "0d2169e93dfd6b18d042c817aa4670b388813588c6216b2df833f8cb6b1666cd"
+    "sha256": "be20c2030e53b7cdc35a91056eb460808326891e75fefe3671efca44f1ffad31"
    }
   ],
-  "commit": "e78efbdb27e71e545bf0a4f09a03165991eb21f9",
-  "now": "2026-12-03T09:06:39+00:00",
+  "commit": "de7abbda7df65896c3c0053a61828e77fa40b1ff",
+  "now": "2026-12-03T12:38:05+00:00",
   "osaudit": "0.7.0"
  }
 }
