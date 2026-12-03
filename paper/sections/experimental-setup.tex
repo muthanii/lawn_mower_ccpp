@@ -7,7 +7,7 @@ They get the same budget of evaluations and the same random seeds.
 \subsection{Robot model}
 \label{sec:setup-robot}
 
-The energy model uses the Pioneer~3-AT parameters of Table~\ref{tab:robot-parameters}: mass 12.0~kg, track width 0.394~m, wheelbase 0.268~m, and the rolling resistance (0.0371), lateral friction (0.4437) and ICR expansion factor (1.5) that Yu et al.\ identified for this robot~\cite{yuDynamicModelingSkidsteered2009}.
+The energy model uses the Pioneer~3-AT parameters of Table~\ref{tab:robot-parameters}: mass 12.0~kg, track width 0.394~m, wheelbase 0.268~m, and the rolling resistance (0.0371), lateral friction (0.4437) and ICR expansion factor (1.5) that Yu et al.\ identified for this robot~\cite{yu_dynamic_2009}.
 The robot drives at 0.7~m/s and turns in place at $140^\circ$/s.
 The drivetrain efficiency is set to 0.6 and the auxiliary power to zero, so only traction energy is counted.
 The cutting width, and with it the lane spacing, is $w = 0.5$~m.
@@ -57,7 +57,7 @@ The full method: the decomposition direction chosen by energy (Section~\ref{sec:
 The energy GA, and the energy PSO, on the default decomposition, without the direction choice.
 
 \paragraph{Xie et al.}
-We re-implemented the hybrid genetic ant colony optimisation (HGACO) of Xie et al.~\cite{xieHybridGeneticAnt2024}, the published method closest to ours.
+We re-implemented the hybrid genetic ant colony optimisation (HGACO) of Xie et al.~\cite{xie_hybrid_2024}, the published method closest to ours.
 Xie et al.\ order the sub-regions as a closed travelling salesman tour over their centre points with Euclidean distances, and they measure path length, turns and coverage only after planning.
 A GA with partially mapped crossover~\cite{goldbergAllelesLociTraveling1985} and inversion mutation searches first.
 Its best tour then raises the initial pheromone of an ant system, in which the weights $\alpha$ and $\beta$ change with a sigmoid over the iterations and the evaporation rate follows a Gaussian density.
@@ -69,7 +69,7 @@ For this reason we report the method as a re-implementation, and we do not compa
 
 \begin{table}[t]
 \centering
-\caption{Details of Xie et al.~\cite{xieHybridGeneticAnt2024} that the paper leaves open, and how we read them.}
+\caption{Details of Xie et al.~\cite{xie_hybrid_2024} that the paper leaves open, and how we read them.}
 \label{tab:xie-interpretation}
 \small
 \begin{tabular}{p{0.3\linewidth} p{0.62\linewidth}}
@@ -145,12 +145,12 @@ The energy per mowed area corrects for this.
 \label{sec:setup-statistics}
 
 Runs of two methods are paired by lawn and seed, and each pair gives a relative difference $d = 100\,(x_{\mathrm{ours}} / x_{\mathrm{other}} - 1)$ in percent.
-On each lawn, a two-sided Wilcoxon signed-rank test~\cite{wilcoxonIndividualComparisonsRanking1945} over the ten seeds tests whether $d$ is centred on zero, and the $p$-values are corrected for the ten lawns with the Holm method~\cite{holmSimpleSequentiallyRejective1979}.
+On each lawn, a two-sided Wilcoxon signed-rank test~\cite{wilcoxon_individual_1945} over the ten seeds tests whether $d$ is centred on zero, and the $p$-values are corrected for the ten lawns with the Holm method~\cite{holmSimpleSequentiallyRejective1979}.
 With ten seeds, the smallest possible $p$-value is $2/2^{10} \approx 0.002$, which becomes 0.020 after the correction.
 Seeds on one lawn are not independent, so the test across lawns uses the mean difference of each lawn, with the lawn as the unit.
 Relative differences make large and small lawns count the same.
 Pairs with no difference are left out of the tests.
-As effect size we give the matched-pairs rank-biserial correlation $r = (W^{+} - W^{-})/(W^{+} + W^{-})$~\cite{kerbySimpleDifferenceFormula2014}, which is $-1$ when our method is lower in every pair.
+As effect size we give the matched-pairs rank-biserial correlation $r = (W^{+} - W^{-})/(W^{+} + W^{-})$~\cite{kerby_simple_2014}, which is $-1$ when our method is lower in every pair.
 The exact optimum is deterministic, so it is reported but not tested.
 
 \subsection{Implementation}

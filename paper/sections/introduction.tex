@@ -7,10 +7,10 @@ Most robotic mowers sold today, however, do not plan at all.
 They move at random inside a boundary wire and turn when they meet it.
 A random path crosses the same ground many times and needs a long running time before the last patches are cut, and every extra pass costs battery energy.
 
-Complete coverage path planning (CCPP) asks instead for a path that passes the cutter over every point of the free area~\cite{galceranSurveyCoveragePath2013}.
-For a lawn with flower beds and trees, the common approach splits the free area into cells, for example by the boustrophedon cell decomposition~\cite{chosetCoverageKnownSpaces2000}, covers each cell with back-and-forth lanes, and joins the cells with transfer paths.
+Complete coverage path planning (CCPP) asks instead for a path that passes the cutter over every point of the free area~\cite{galceran_survey_2013}.
+For a lawn with flower beds and trees, the common approach splits the free area into cells, for example by the boustrophedon cell decomposition~\cite{choset_coverage_2000}, covers each cell with back-and-forth lanes, and joins the cells with transfer paths.
 The order in which the cells are visited is a sequencing problem related to the travelling salesman problem.
-Genetic algorithms (GA), particle swarm optimisation (PSO) and ant colony optimisation are often used to solve it~\cite{hameedOptimizedFieldCoverage2013,wuFieldCompleteCoverage2023,xieHybridGeneticAnt2024}.
+Genetic algorithms (GA), particle swarm optimisation (PSO) and ant colony optimisation are often used to solve it~\cite{hameed_optimized_2013,wu_field_2023,xie_hybrid_2024}.
 
 These methods mostly minimise the path length, the number of turns, or a weighted sum of the two, and they measure energy, if at all, after planning.
 For a battery mower with skid steering, length is a poor guide to energy.
@@ -28,7 +28,7 @@ Both are chosen to minimise the battery energy of the whole path under a skid-st
 The contributions of the paper are:
 \begin{itemize}
 \item an energy-aware CCPP method that chooses the decomposition direction and the cell order by a skid-steer energy model, with a GA as the main search and a PSO as a variant, and with the sweep angle and entry corner of each cell chosen exactly for each order;
-\item a controlled comparison with a re-implementation of Xie et al.~\cite{xieHybridGeneticAnt2024} on shared cells, lanes and transitions, ten lawns, equal budgets and paired statistical tests, with the gain split into the part from the direction and the part from the order;
+\item a controlled comparison with a re-implementation of Xie et al.~\cite{xie_hybrid_2024} on shared cells, lanes and transitions, ten lawns, equal budgets and paired statistical tests, with the gain split into the part from the direction and the part from the order;
 \item a retrofit that makes a radio-controlled mower autonomous without losing manual control, with a fail-safe controller, a relay that switches the blade contactor, and the sensors for autonomous driving, all modelled and tested in simulation;
 \item open code and data~\cite{ali2026lawnmowerccpp}.
 \end{itemize}
