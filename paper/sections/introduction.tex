@@ -1,31 +1,38 @@
 \section{Introduction}
 \label{sec:introduction}
 
-% WRITING PROMPTS (comments only; they do not print). About 1 to 1.5 pages,
-% five paragraphs. End with a list of contributions.
-%
-% 1. Context. Why robotic lawn mowing: labour, regular cutting, campus and
-%    park lawns. Most commercial mowers still bounce randomly inside a
-%    boundary wire. What does random mowing cost in time, overlap and energy?
-% 2. Coverage path planning. Define complete coverage path planning (CCPP) in
-%    one sentence. Say how the field splits: cell decomposition (boustrophedon),
-%    grid methods, and soft computing (GA, PSO, ACO) to order sub-regions.
-% 3. The gap. Ask yourself: what do these methods minimise? Mostly length or
-%    the number of turns, measured after planning. For a skid-steer robot a
-%    point turn is expensive: with the placeholder robot one 90 degree turn
-%    costs as much as 3.3 m of straight driving (Fig. energy-model), and turns
-%    are 26 to 31 % of the plan energy. So length is a poor proxy for battery use.
-% 4. This paper. The faculty robot: a radio-controlled 4WD skid-steer mower.
-%    You make it autonomous (Fig. robot-architecture) and plan its coverage by
-%    energy. Name the two levers of the method: the decomposition direction
-%    and the cell order.
-% 5. Contributions, as a list (keep each to one or two lines):
-%    - an energy-aware CCPP that chooses the decomposition direction and the
-%      cell order by a skid-steer energy model (GA, with a PSO variant);
-%    - a fair comparison with a re-implementation of Xie et al. (2024) on
-%      shared cells, lanes and transitions, ten lawns, equal budgets, and
-%      paired statistical tests, with the gain split into direction and order;
-%    - the retrofit that makes a radio-controlled mower autonomous without
-%      losing manual control (controller, PWM relay for the blade, sensors);
-%    - open code and data (repository and Zenodo DOI).
-% Close with one sentence on the structure of the paper (Sections 2 to 9).
+Lawns on campuses, in parks and around public buildings need cutting every week or two through the growing season.
+The work is simple and repetitive, which makes it a natural task for a robot.
+Most robotic mowers sold today, however, do not plan at all.
+They move at random inside a boundary wire and turn when they meet it.
+A random path crosses the same ground many times and needs a long running time before the last patches are cut, and every extra pass costs battery energy.
+
+Complete coverage path planning (CCPP) asks instead for a path that passes the cutter over every point of the free area~\cite{galceranSurveyCoveragePath2013}.
+For a lawn with flower beds and trees, the common approach splits the free area into cells, for example by the boustrophedon cell decomposition~\cite{chosetCoverageKnownSpaces2000}, covers each cell with back-and-forth lanes, and joins the cells with transfer paths.
+The order in which the cells are visited is a sequencing problem related to the travelling salesman problem.
+Genetic algorithms (GA), particle swarm optimisation (PSO) and ant colony optimisation are often used to solve it~\cite{hameedOptimizedFieldCoverage2013,wuFieldCompleteCoverage2023,xieHybridGeneticAnt2024}.
+
+These methods mostly minimise the path length, the number of turns, or a weighted sum of the two, and they measure energy, if at all, after planning.
+For a battery mower with skid steering, length is a poor guide to energy.
+A skid-steer robot turns by sliding its wheels sideways, and a turn in place is costly.
+With the robot model used in our experiments, one 90$^\circ$ turn costs as much battery energy as 3.3~m of straight driving, and turns take 26 to 31\% of the energy of a coverage plan (Section~\ref{sec:robot-energy}).
+Two plans of the same length can therefore need quite different amounts of energy.
+
+This paper plans the coverage of a skid-steer mower by energy.
+The robot is a four-wheel mower built at our faculty and driven by radio, which we make autonomous by adding a real-time controller, sensors and a companion computer (Fig.~\ref{fig:robot-architecture}).
+The planner has two levers.
+The first is the direction of the decomposition, which fixes the cells, the number of lanes and most of the turns.
+The second is the order of the cells, together with the sweep angle and entry corner of each.
+Both are chosen to minimise the battery energy of the whole path under a skid-steer model.
+
+The contributions of the paper are:
+\begin{itemize}
+\item an energy-aware CCPP method that chooses the decomposition direction and the cell order by a skid-steer energy model, with a GA as the main search and a PSO as a variant, and with the sweep angle and entry corner of each cell chosen exactly for each order;
+\item a controlled comparison with a re-implementation of Xie et al.~\cite{xieHybridGeneticAnt2024} on shared cells, lanes and transitions, ten lawns, equal budgets and paired statistical tests, with the gain split into the part from the direction and the part from the order;
+\item a retrofit that makes a radio-controlled mower autonomous without losing manual control, with a fail-safe controller, a relay that switches the blade contactor, and the sensors for autonomous driving, all modelled and tested in simulation;
+\item open code and data~\cite{ali2026lawnmowerccpp}.
+\end{itemize}
+
+Section~\ref{sec:related-work} reviews related work and Section~\ref{sec:problem-formulation} states the problem.
+Section~\ref{sec:robot-energy-model} describes the robot and its energy model, and Section~\ref{sec:method} the planner and the path tracker.
+Sections~\ref{sec:experimental-setup} and~\ref{sec:results} give the experimental setup and the results, Section~\ref{sec:discussion} discusses them, and Section~\ref{sec:conclusion} concludes.

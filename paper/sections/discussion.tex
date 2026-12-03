@@ -1,24 +1,52 @@
 \section{Discussion}
 \label{sec:discussion}
 
-% WRITING PROMPTS (comments only; they do not print). About 1 to 1.5 pages.
-% Answer these questions, one paragraph each:
-%
-% - Why does energy differ from length? Path length is almost the same
-%   (-1 %), but turns fall by 24 % and turns cost 26-31 % of the energy
-%   (Fig. energy-model c). Tie the result back to the skid-steer model.
-% - Why does the direction matter more than the order (-7.3 % vs -3.3 %)? The
-%   direction fixes the number of lanes and so most of the turns; the order
-%   only changes the short connections. Is this specific to our method? No:
-%   any ordering method can use the direction choice. Say so.
-% - How fair is the comparison? Shared cells, lanes, transitions and budget;
-%   our interpretation of Xie et al. where their paper is open; the default
-%   direction (lanes along y) is the worse axis on most lawns, which inflates
-%   the direction gain. Report the same-direction number as the conservative one.
-% - Limits of the model: point turns only, Coulomb lateral friction
-%   over-estimates wide turns, terrain values from a lab surface (Yu et al.),
-%   placeholder robot. What changes on grass and slopes?
-% - Practical side: the retrofit keeps manual control and fails safe (Fig.
-%   controller-states). What did you learn from building it? What is still to
-%   test on the real robot (a position sensor and its localisation, bumper
-%   coverage of the wheels)?
+\paragraph{Why energy differs from length}
+Our plans are about as long as those of Xie et al., 1\% shorter on average and longer on three lawns, yet they need 10\% less energy.
+The difference lies in the turns.
+For a skid-steer robot a turn in place is expensive, because the wheels slide sideways against the ground: with the placeholder robot a 90$^\circ$ turn costs as much as 3.3~m of straight driving, and turns take 26 to 31\% of the plan energy (Fig.~\ref{fig:energy-model}).
+Our plans have 24\% fewer turns.
+A planner that minimises length does not count this saving, and one that counts turns weighs them with a factor chosen by hand.
+Our length-and-turns ablation used 1~m per turn; with the same inputs and the same search as our ordering, it saved 1.5\% of energy against Xie et al., where the energy objective saved 2.0\%.
+The energy model takes the exchange rate between a metre and a turn from the physics of the robot.
+
+\paragraph{Why the direction matters more than the order}
+The direction choice saved more than twice as much as the ordering, 7.3\% against 3.3\%.
+The direction fixes the cells and the number of lanes, and every lane brings two turns, so it sets most of the turn count before any order is chosen.
+The order can only change the transitions, which on these lawns are a few percent of the path.
+On a lawn that is wider than it is tall, lanes along the long side mean fewer lanes and fewer turns, and the energy model picks them.
+Any method that can score a decomposition can use the direction choice: the ordering of Xie et al.\ gained 7.3\% from it with no other change.
+Other planners can adopt this part of our method directly, by choosing the direction by energy before they tune the cell order.
+
+\paragraph{Fairness of the comparison}
+All methods share the free area, the cells, the lanes, the transitions, the energy model, the budget and the seeds, and they were tuned with the same protocol on separate lawns.
+Two points still favour our method and should be read with the numbers.
+First, we re-implemented Xie et al.\ from their paper, and where the paper is open (Table~\ref{tab:xie-interpretation}) our reading may differ from theirs.
+Their centre-point tour is an easy problem on these lawns, though: every tuning setting found its optimum in every run, so the baseline is not held back by its search.
+Second, the default direction, with lanes along $y$, is the worse of the two axis directions on all ten lawns, because all of them are wider than they are tall.
+A different default would shrink the gain of the direction choice, and the test lawns contain no case in which the default is already the best direction.
+We therefore regard the $-3.3$\% of the ordering on the same decomposition as the conservative estimate of what the energy objective adds, and the $-10.3$\% as the gain over a planner that keeps a fixed direction.
+The loss of 0.8 points of coverage comes from the unmowed band at the lane ends, which moves with the direction; per mowed square metre the saving is still 9.6\%.
+
+\paragraph{Limits of the energy model}
+The model is deliberately simple.
+The robot turns only in place, so arc turns at the lane ends, which a skid-steer robot can also drive, are not considered.
+The lateral friction is a Coulomb moment that does not depend on the turn radius, while Yu et al.~\cite{yuDynamicModelingSkidsteered2009} show that the resistance falls as the radius grows, so the model over-estimates wide turns.
+The terrain values come from a vinyl laboratory floor.
+On grass, rolling resistance is higher, which raises the cost of straights, and lateral friction may be higher or lower depending on the turf and its moisture.
+The ratio of turn cost to straight cost, which drives our result, could therefore shift in either direction, and the size of the gain with it.
+On slopes, gravity adds a term that depends on the heading, so the best direction would also depend on the slope.
+Most of all, the parameters are those of a placeholder robot that is much smaller than the faculty robot.
+None of these limits changes the method, which takes its costs from whatever model it is given, but they do limit how far the present numbers carry.
+
+\paragraph{Lessons from the retrofit}
+The retrofit keeps the radio in charge.
+The real-time controller passes the sticks through in manual mode, takes the companion computer's commands only in automatic mode, and falls back to neutral when the link is lost or the stop is pressed (Fig.~\ref{fig:controller-states}).
+Modelling the electronics in simulation before wiring them made us state the safety rules exactly, for example: the receiver failsafe must be changed from its factory values, or a lost link leaves the blade channel at its centre; re-arming must require the manual position, or a released stop would let the robot drive off; and the bumper must latch only in automatic mode, or the operator could not back the robot off the obstacle it hit.
+The relay module cannot switch the blade current at 24~V, so it switches the coil of a contactor instead.
+Several things remain to be tested on the real robot. It has no position sensor: the simulation takes the pose from Gazebo, so the tracking results leave out localisation error, and a GNSS receiver or another source of position must be added and its error measured.
+The bumper covers the chassis but not the wheels, which stand out to the sides.
+The planner keeps a larger margin from obstacles than from the lawn edge for this reason, but a wheel guard or a wider strip is needed before unattended use.
+Finally, the energy model must be checked against the battery monitor on real grass, which is the first experiment planned with the faculty robot.
+
+The extra planning time, 5.7~s against 2.4~s, is not a concern for a mower that plans a lawn once and then spends many minutes mowing it.

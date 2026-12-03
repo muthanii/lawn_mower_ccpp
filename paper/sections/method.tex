@@ -1,42 +1,146 @@
 \section{Method}
 \label{sec:method}
 
-% WRITING PROMPTS (comments only; they do not print). About 3 pages. The
-% reference draft is notes/method-draft.tex (equations, GA and PSO settings);
-% note it predates sweep angles per cell: variants are now 4 sweep angles
-% (0, 45, 90, 135 deg) x 4 start corners.
-%
-% Walk the reader through Fig. pipeline, one subsection per panel:
-%  (a) free area: the lawn eroded by c = w/2;
-%  (b) boustrophedon cells along the lane direction;
-%  (c) back-and-forth lanes in each cell, m = ceil(b/w) lanes;
-%  (d) A* on the visibility graph between cells, and the visiting order.
-% Then the transition table and the exact variant DP (Eq. variant-dp).
-%
-% Decomposition direction (new since the draft; see the README section
-% "Our method: energy-chosen decomposition direction"). Explain with Fig.
-% direction-choice: candidates are the headings of the lawn's edges (Huang
-% 2001), each is scored by a 500-evaluation GA run, and the least-energy one
-% is kept. On the garden lawn the chosen 0 deg heading needs 15.3 kJ against
-% 17.0 kJ for the default 90 deg. Say that the choice is paid from the same
-% 20 000-evaluation budget.
-%
-% Cell ordering: GA (main) and PSO (variant), parameters in the draft.
-%
-% Path tracking on the robot (short subsection): stop-turn-go, as the planner
-% costs it. The fuzzy steering controller (Fig. fuzzy-controller): five
-% triangular sets on the cross-track and heading errors, 25 Sugeno rules with
-% constant outputs, steering against the sum of both errors. Say how the
-% yaw-rate gain is learned from the gyro (tracker.py, YawGain).
-%
-% Question to settle: does the PSO earn its place in the paper? If you keep
-% it, say why in one sentence (a second soft-computing search confirms that
-% the gain comes from the objective, not from the GA).
+The planner works in four steps, shown in Fig.~\ref{fig:pipeline}.
+It shrinks the lawn to the free area, splits the free area into cells, covers each cell with back-and-forth lanes, and joins the cells with collision-free transitions.
+These steps are the same for every method in this paper.
+Methods differ in the order in which they visit the cells, in the variant they choose for each cell and, for our method, in the direction of the decomposition.
+
+\subsection{Free area and cell decomposition}
+\label{sec:method-decomposition}
+
+The robot centre must stay half a cutting width from every edge, so the planner first erodes the lawn polygon by $c = w/2$ (Fig.~\ref{fig:pipeline}a).
+The free area $\mathcal{F}$ is then split by the boustrophedon cell decomposition (BCD)~\cite{chosetCoverageKnownSpaces2000}.
+A sweep line at the decomposition heading $\theta$ moves across $\mathcal{F}$, and a new cell begins wherever the number of free segments on the line changes, that is, where an obstacle begins or ends (Fig.~\ref{fig:pipeline}b).
+Each cell is therefore monotone: any line parallel to $\theta$ meets it in at most one segment.
+The result is a set of cells $C_1, \dots, C_n$.
+
+Before the sweep, the vertices of the polygon are snapped to a grid of 1~nm.
+Without this step, a vertex whose coordinate is not a round number produces a rounding error at the cell boundary, and the thin sliver left between two slabs can join the cells above and below an obstacle into one.
+Such a merged cell cannot be swept in one piece, and part of it is left unmowed.
+
+\subsection{Coverage of a cell}
+\label{sec:method-lanes}
+
+Each cell is covered by straight lanes (Fig.~\ref{fig:pipeline}c).
+A cell of width $b$ across the lanes receives $m = \lceil b/w \rceil$ lanes, spaced $b/m \leq w$ apart, so the outer lanes lie at most $w/2$ from the cell sides.
+The robot drives the lanes in alternating directions.
+It changes lane on a straight segment, or along the cell boundary where that segment would leave the cell.
+
+A cell can be swept in more than one way.
+Its lanes may run at any of four sweep angles, $0^\circ$, $45^\circ$, $90^\circ$ and $135^\circ$ from the decomposition heading, and the robot may start in any of four corners.
+We call each of these $K = 16$ combinations a \emph{variant} of the cell.
+The variant fixes where the robot enters the cell and, through the parity of $m$, where it leaves.
+A turned lane may cross a non-convex cell more than once; that cell cannot then be swept back and forth in one piece at that angle, and the variant is marked as unusable.
+The angle $0^\circ$ is always usable, because BCD cells are monotone along the sweep line.
+
+\subsection{Transitions between cells}
+\label{sec:method-transitions}
+
+The robot moves between cells along shortest collision-free paths in $\mathcal{F}$ (Fig.~\ref{fig:pipeline}d).
+We find them with A*~\cite{hartFormalBasisHeuristic1968} on the visibility graph of $\mathcal{F}$~\cite{lozano-perezAlgorithmPlanningCollisionfree1979}, whose nodes are the vertices of the free area.
+Among polygonal obstacles the shortest path bends only at such vertices, so A* with the straight-line heuristic returns the exact shortest path.
+One path is computed from the exit of every cell and variant to the entry of every other cell and variant, and one from the robot start to the entry of every cell and variant.
+
+\subsection{Path cost}
+\label{sec:method-cost}
+
+Every part of a plan is a polyline: the lanes of a cell, a transition, or the link from the start.
+The robot drives each straight segment from rest and turns in place at each vertex, as in Section~\ref{sec:robot-energy}.
+For a polyline with segment lengths $\ell_1, \dots, \ell_p$ and heading changes $\varphi_1, \dots, \varphi_q$, including the turn from the previous heading and the turn into the next segment, the energy is
+\begin{equation}
+E = \sum_{i=1}^{p} E_{\mathrm{s}}(\ell_i) + \sum_{j=1}^{q} E_{\mathrm{r}}(\varphi_j),
+\label{eq:path-energy}
+\end{equation}
+with $E_{\mathrm{s}}$ and $E_{\mathrm{r}}$ from Eqs.~\eqref{eq:straight-energy} and~\eqref{eq:turn-energy}.
+The length is $\sum_i \ell_i$, and the turn count is the number of heading changes larger than $1^\circ$, so a change of lane counts as two turns.
+The same rule applies inside cells, on transitions and at the junctions between them, so the length, turns and energy of a plan equal those of the path the robot drives.
+
+\subsection{Transition table and exact variants}
+\label{sec:method-table}
+
+All costs are computed once per lawn and decomposition, and stored in a transition table.
+For a metric $\mu$ (energy, length or turns) the table holds the cost $\mu^{\mathrm{cell}}_{i,a}$ of covering cell $i$ in variant $a$, the cost $\mu^{\mathrm{tr}}_{i,a,j,b}$ of the transition from the exit of $(i,a)$ to the entry of $(j,b)$, and the cost $\mu^{\mathrm{start}}_{j,b}$ of the link from the robot start.
+A plan is an order $\pi$ and a variant $a_k$ for each cell, and its cost is
+\begin{equation}
+J(\pi, a) = \mu^{\mathrm{start}}_{\pi_1,a_1} + \sum_{k=1}^{n} \mu^{\mathrm{cell}}_{\pi_k,a_k} + \sum_{k=1}^{n-1} \mu^{\mathrm{tr}}_{\pi_k,a_k,\pi_{k+1},a_{k+1}}.
+\label{eq:plan-cost}
+\end{equation}
+
+For a fixed order the best variants follow from dynamic programming along the order.
+Let $V_k(b)$ be the least cost of the first $k$ cells when cell $\pi_k$ is in variant $b$.
+Then $V_1(b) = \mu^{\mathrm{start}}_{\pi_1,b} + \mu^{\mathrm{cell}}_{\pi_1,b}$, and
+\begin{equation}
+V_{k+1}(b) = \min_{a} \left( V_k(a) + \mu^{\mathrm{tr}}_{\pi_k,a,\pi_{k+1},b} \right) + \mu^{\mathrm{cell}}_{\pi_{k+1},b}.
+\label{eq:variant-dp}
+\end{equation}
+The cost of the order is $\min_b V_n(b)$, found in $O(nK^2)$ operations.
+Every search method in this paper that reads the table therefore searches over orders only, and scores each order with its best variants.
+We count one such decode as one evaluation of the objective.
+
+\subsection{Choice of the decomposition direction}
+\label{sec:method-direction}
+
+The order of the cells changes only the short connections between them.
+The decomposition direction changes much more: it fixes the cells, the number of lanes, and with them most of the turns.
+Our method therefore chooses the direction by energy before it orders the cells (Fig.~\ref{fig:direction-choice}).
+
+For a convex polygon, the sweep that needs the fewest lanes runs parallel to one of its edges~\cite{huangOptimalLinesweepbasedDecompositions2001}.
+We take the headings of the edges of the lawn boundary and of the obstacles as candidates, rank them by the total length of the edges that share each heading, and keep the first eight.
+The default heading, with lanes along $y$, is always among them.
+Each candidate is decomposed, and a short GA run of 500 evaluations scores its energy.
+The candidate with the least energy is kept, and the GA then orders its cells with the rest of the budget.
+On the \texttt{garden} lawn, the chosen heading of $0^\circ$ needs 15.3~kJ in the short run, against 17.0~kJ for the default of $90^\circ$ (Fig.~\ref{fig:direction-choice}c).
+The choice is deterministic for a given lawn, and it is paid from the same budget of 20\,000 evaluations as the ordering: on the test lawns it uses between 1000 and 4000 of them.
+
+\subsection{Energy-aware cell ordering}
+\label{sec:method-ordering}
+
+Our method minimises Eq.~\eqref{eq:plan-cost} with $\mu$ equal to the energy of Eq.~\eqref{eq:path-energy}.
+This is a sequencing problem over $n!$ orders.
+We search it with a genetic algorithm (GA), which is the main form of the method, and with particle swarm optimisation (PSO) as a variant.
+We keep the PSO because it is a second, unrelated search on the same objective: if both reach the same energy, the gain comes from the objective and not from a particular search.
+
+\paragraph{Genetic algorithm}
+A chromosome is a permutation of the cells, and the population has 50 of them.
+Parents are chosen by tournaments of three.
+Children come from order crossover (OX)~\cite{davisApplyingAdaptiveAlgorithms1985} with probability 0.9 and are mutated by reversing a random segment with probability 0.3.
+The two best orders pass to the next generation unchanged.
+A child that equals an order already in the new generation is mutated again, up to ten times.
+We added this rule during development, because without it the population collapsed onto a few orders and the GA stopped improving after a few hundred evaluations.
+
+\paragraph{Particle swarm optimisation}
+A particle is a vector of $n$ keys in $[0,1]$, and its order is the permutation that sorts the keys (random keys~\cite{beanGeneticAlgorithmsRandom1994}).
+Velocities follow the constriction form of Clerc and Kennedy~\cite{clercParticleSwarmExplosion2002}, with inertia 0.7298 and acceleration coefficients 1.49618, and are limited to $\pm 1$ per key.
+Each particle follows the best of itself and its two neighbours on a ring.
+A particle whose own best has not improved for 20 moves is drawn again at random.
+The swarm has 60 particles.
+The settings of both searches come from the tuning protocol of Section~\ref{sec:setup-tuning}.
+
+\subsection{Path tracking on the robot}
+\label{sec:method-tracking}
+
+The robot follows the plan the way the planner costs it: it stops at each vertex, turns in place to the next heading, and drives the segment.
+A segment ends when the robot passes its end point measured along the segment.
+On a segment, a fuzzy controller steers on two inputs, the cross-track error $e_d$ and the heading error $e_\psi$ (Fig.~\ref{fig:fuzzy-controller}).
+Each input has five triangular sets, centred at $0$, $\pm 0.15$ and $\pm 0.30$~m for $e_d$ and at $0$, $\pm 0.2$ and $\pm 0.4$~rad for $e_\psi$.
+The 25 rules are of zero-order Sugeno type~\cite{passino1998fuzzy}: each rule gives a constant yaw-rate command, at $0$, $\pm 0.4$ or $\pm 0.8$ of the yaw-rate limit.
+The rule table steers against the sum of the two errors and saturates at the outer sets, and the command is the weighted average of the rule outputs.
+If the robot strays more than 0.6~m from the segment, it drives straight back to the point where it left it.
+
+A skid-steer robot does not turn at the rate it is told to, because its wheels slip by an amount that depends on the ground.
+The tracker learns the ratio from the gyro.
+The commanded and the measured yaw rates pass through the same first-order low-pass filter with a time constant of 1~s, so the lag of the drive cancels in their ratio.
+While the filtered command exceeds 0.1~rad/s, the ratio of the two is taken as the yaw gain, limited to the range 0.4 to 2.5, and the tracker divides its turn commands by it.
+
+The blade runs along the lanes.
+It stays on over moves between cells shorter than 3~m and is switched off on longer ones, and the robot waits for the blade to reach its speed before it enters a lane.
+When the controller leaves automatic mode, because the operator took over, the link was lost, or the emergency stop or the bumper was pressed, the mission pauses.
+When automatic mode returns, the robot drives back to the point where it left the path and continues from there.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{pipeline}
-% DRAFT caption: rewrite in your own words.
 \caption{Planning pipeline on the \texttt{garden} lawn. (a) The free area keeps the robot centre half a cutting width from every edge. (b) Boustrophedon cells. (c) Back-and-forth lanes of each cell. (d) The plan: the visiting order of the cells and the A* transitions between them.}
 \label{fig:pipeline}
 \end{figure*}
@@ -44,7 +148,6 @@
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{direction-choice}
-% DRAFT caption: rewrite in your own words.
 \caption{Choice of the decomposition direction on the \texttt{garden} lawn. (a) Default direction. (b) Direction chosen by energy. (c) Energy of a short GA run for each candidate heading, parallel to an edge of the lawn or of an obstacle, above that of the chosen heading (diamond).}
 \label{fig:direction-choice}
 \end{figure*}
@@ -52,7 +155,6 @@
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{fuzzy-controller}
-% DRAFT caption: rewrite in your own words.
 \caption{Fuzzy steering controller of the path tracker. Membership functions of (a) the cross-track error and (b) the heading error. (c) Steering command over both errors (zero-order Sugeno rules, weighted average).}
 \label{fig:fuzzy-controller}
 \end{figure*}
