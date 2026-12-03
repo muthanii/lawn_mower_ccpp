@@ -137,6 +137,8 @@ The blade runs along the lanes.
 It stays on over moves between cells shorter than 3~m and is switched off on longer ones, and the robot waits for the blade to reach its speed before it enters a lane.
 When the controller leaves automatic mode, because the operator took over, the link was lost, or the emergency stop or the bumper was pressed, the mission pauses.
 When automatic mode returns, the robot drives back to the point where it left the path and continues from there.
+We tested the tracker, the mission and the electronics models together in the Gazebo simulator, with the parameters estimated for the faculty robot and the pose taken from the simulator (Fig.~\ref{fig:simulation}).
+These runs check that the chain works; they are not the experiments of Section~\ref{sec:experimental-setup}.
 
 \begin{figure*}[width=\textwidth,pos=htbp]
 \centering
@@ -157,4 +159,12 @@ When automatic mode returns, the robot drives back to the point where it left th
 \includegraphics[width=\textwidth]{fuzzy-controller}
 \caption{Fuzzy steering controller of the path tracker. Membership functions of (a) the cross-track error and (b) the heading error. (c) Steering command over both errors (zero-order Sugeno rules, weighted average).}
 \label{fig:fuzzy-controller}
+\end{figure*}
+
+\begin{figure*}[width=\textwidth,pos=htbp]
+\centering
+\includegraphics[width=0.49\textwidth]{simulation-gazebo.png}\hfill
+\includegraphics[width=0.49\textwidth]{simulation-rviz.png}
+\caption{The robot in the Gazebo simulation, with the parameters estimated for the faculty robot. (a, left) Gazebo during a run on a lawn with one flower bed (brown): the robot (black) has mowed the lanes on the left of the bed. The planned path (orange) and the mowed area (green) are drawn into the scene for the screenshot and are not part of the simulation. (b, right) RViz after a run on the \texttt{two\_beds} lawn: the planned path (orange) and the true pose of the robot along the run (green arrows). The planned paths also contain passes along the lawn edge and round the beds, which the simulated mission adds after the lanes and which the planning experiments leave out.}
+\label{fig:simulation}
 \end{figure*}
