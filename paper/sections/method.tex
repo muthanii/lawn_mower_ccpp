@@ -10,7 +10,7 @@ Methods differ in the order in which they visit the cells, in the variant they c
 \label{sec:method-decomposition}
 
 The robot centre must stay half a cutting width from every edge, so the planner first erodes the lawn polygon by $c = w/2$ (Fig.~\ref{fig:pipeline}a).
-The free area $\mathcal{F}$ is then split by the boustrophedon cell decomposition (BCD)~\cite{chosetCoverageKnownSpaces2000}.
+The free area $\mathcal{F}$ is then split by the boustrophedon cell decomposition (BCD)~\cite{choset_coverage_2000}.
 A sweep line at the decomposition heading $\theta$ moves across $\mathcal{F}$, and a new cell begins wherever the number of free segments on the line changes, that is, where an obstacle begins or ends (Fig.~\ref{fig:pipeline}b).
 Each cell is therefore monotone: any line parallel to $\theta$ meets it in at most one segment.
 The result is a set of cells $C_1, \dots, C_n$.
@@ -38,7 +38,7 @@ The angle $0^\circ$ is always usable, because BCD cells are monotone along the s
 \label{sec:method-transitions}
 
 The robot moves between cells along shortest collision-free paths in $\mathcal{F}$ (Fig.~\ref{fig:pipeline}d).
-We find them with A*~\cite{hartFormalBasisHeuristic1968} on the visibility graph of $\mathcal{F}$~\cite{lozano-perezAlgorithmPlanningCollisionfree1979}, whose nodes are the vertices of the free area.
+We find them with A*~\cite{hart_formal_1968} on the visibility graph of $\mathcal{F}$~\cite{lozano-perez_algorithm_1979}, whose nodes are the vertices of the free area.
 Among polygonal obstacles the shortest path bends only at such vertices, so A* with the straight-line heuristic returns the exact shortest path.
 One path is computed from the exit of every cell and variant to the entry of every other cell and variant, and one from the robot start to the entry of every cell and variant.
 
@@ -110,8 +110,8 @@ A child that equals an order already in the new generation is mutated again, up 
 We added this rule during development, because without it the population collapsed onto a few orders and the GA stopped improving after a few hundred evaluations.
 
 \paragraph{Particle swarm optimisation}
-A particle is a vector of $n$ keys in $[0,1]$, and its order is the permutation that sorts the keys (random keys~\cite{beanGeneticAlgorithmsRandom1994}).
-Velocities follow the constriction form of Clerc and Kennedy~\cite{clercParticleSwarmExplosion2002}, with inertia 0.7298 and acceleration coefficients 1.49618, and are limited to $\pm 1$ per key.
+A particle is a vector of $n$ keys in $[0,1]$, and its order is the permutation that sorts the keys (random keys~\cite{bean_genetic_1994}).
+Velocities follow the constriction form of Clerc and Kennedy~\cite{clerc_particle_2002}, with inertia 0.7298 and acceleration coefficients 1.49618, and are limited to $\pm 1$ per key.
 Each particle follows the best of itself and its two neighbours on a ring.
 A particle whose own best has not improved for 20 moves is drawn again at random.
 The swarm has 60 particles.
