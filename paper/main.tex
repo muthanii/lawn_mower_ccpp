@@ -10,6 +10,23 @@
 % Plotting scripts write their figures to paper/figures/
 \graphicspath{{figures/}}
 
+% The class prints "Preprint submitted to Elsevier" in the first-page
+% footer. This is a preprint, so print "Preprint" only.
+\ExplSyntaxOn
+\cs_set:Npn \__first_footerline:
+{
+  \group_begin:
+  \small
+  \sffamily
+  \ifnum\theblind>0\relax
+  \else
+	\__short_authors: :~
+  \fi
+  { \rmfamily \itshape Preprint }
+  \group_end:
+}
+\ExplSyntaxOff
+
 \begin{document}
 
 \let\WriteBookmarks\relax
