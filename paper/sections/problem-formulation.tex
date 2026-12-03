@@ -1,20 +1,29 @@
 \section{Problem formulation}
 \label{sec:problem-formulation}
 
-% WRITING PROMPTS (comments only; they do not print). About half a page.
-% Use notes/method-draft.tex for the notation; keep the same symbols.
-%
-% Inputs: the lawn polygon L with obstacle holes, the cutting width w, the
-% robot start pose, and the robot model (Section robot-energy-model).
-% Output: one path from the start pose that covers the free area.
-% Decision variables: the decomposition direction theta, the cell order pi,
-% and the variant (sweep angle and start corner) a_k of each cell.
-% Objective: the battery energy J(theta, pi, a) of the whole path, with
-% straights and point turns (Eq. path-energy and Eq. plan-cost in the draft).
-% Constraints: the path stays in the free area (lawn eroded by w/2), every
-% cell is covered once.
-%
-% Say explicitly what is NOT optimised (the A* transitions are shortest in
-% length, turns are in place, no arc turns) so a reviewer sees the scope.
-% State the size of the search space: n! orders times K^n variants, and say
-% why the variant choice is exact (dynamic programming, O(n K^2)).
+The lawn is a polygon $\mathcal{L}$ in the plane, and each obstacle (a flower bed, a tree, a shed) is a hole in it.
+The robot mows a strip of width $w$, the cutting width, and starts from a known pose $(x_0, y_0, \psi_0)$.
+Its energy use is described by the skid-steer model of Section~\ref{sec:robot-energy-model}.
+The planner must return one path from the start pose that covers the lawn.
+
+The centre of the robot keeps a clearance $c = w/2$ from every edge, so the path lies in the free area $\mathcal{F} = \mathcal{L} \ominus B(c)$, the lawn eroded by a disc of radius $c$.
+The free area is split into $n$ cells, each cell is covered with parallel lanes, and the cells are joined by collision-free transitions (Section~\ref{sec:method}).
+Within this scheme the plan has three decision variables:
+\begin{itemize}
+\item the decomposition direction $\theta$, the heading of the sweep line that splits $\mathcal{F}$ into cells;
+\item the order $\pi = (\pi_1, \dots, \pi_n)$ in which the cells are visited;
+\item the variant $a_k$ of each cell, which is the sweep angle of its lanes and the corner at which the robot enters it.
+\end{itemize}
+The objective is the battery energy $J(\theta, \pi, a)$ of the whole path: the start link, the lanes of every cell, the transitions, and every turn on the way (Eqs.~\eqref{eq:path-energy} and~\eqref{eq:plan-cost}).
+Every cell must be covered once, and no part of the path may leave $\mathcal{F}$.
+
+Some parts of the path are fixed by the pipeline and are not optimised.
+The transitions are the shortest paths in length, not in energy.
+The robot stops and turns in place at every vertex of the path, so arc turns at the lane ends are not considered.
+The lane spacing follows from $w$ and the cell width and is not a decision variable.
+
+For a fixed direction there are $n!$ orders and $K^n$ variant assignments, where $K$ is the number of variants per cell.
+We use four sweep angles and four start corners, so $K = 16$.
+For a 10-cell lawn this gives about $3.6 \times 10^{6}$ orders and $1.1 \times 10^{12}$ variant assignments for each order.
+The variants do not need a search, though.
+For a given order the best variants follow exactly from a dynamic programme over the order in $O(nK^2)$ operations (Eq.~\eqref{eq:variant-dp}), so the search runs over orders and directions only.

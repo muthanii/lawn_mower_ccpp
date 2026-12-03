@@ -1,25 +1,13 @@
-% WRITING PROMPTS (comments only; they do not print). Write the abstract last,
-% after Results and Discussion are final. About 250 words in four parts.
-%
-% Background: one sentence on why coverage energy matters for a battery
-%   lawn mower, one on the gap: published CCPP methods optimise path length
-%   or turns and only measure energy afterwards, if at all.
-% Methods: what you did, in one breath each: boustrophedon cells with lanes
-%   and A* transitions shared by every method; a skid-steer energy model of
-%   straights and point turns; our method chooses the decomposition direction
-%   by energy and orders the cells with a GA (PSO as a variant); the faculty
-%   robot made autonomous with a real-time controller, an IMU and a fuzzy
-%   path tracker (pose from the simulator; no GNSS yet). Name the baseline (Xie et al. 2024, re-implemented).
-% Results: the headline numbers from Table ordering-energy and Fig.
-%   energy-results: energy -10.3 % against Xie et al. on all ten lawns
-%   (p = 0.002 over lawns), -3.3 % with the same decomposition, turns -24 %,
-%   path length unchanged (-1 %, n.s.). Update these after the faculty-robot runs.
-% Conclusions: one sentence on what the reader should take away (energy, not
-%   length, should be the planning objective for skid-steer mowers; the
-%   decomposition direction matters more than the cell order).
+% Numbers are from the Pioneer 3-AT placeholder. Update them after the faculty-robot runs.
 \begin{abstract}
-\textbf{Background:} % TODO
-\textbf{Methods:} % TODO
-\textbf{Results:} % TODO
-\textbf{Conclusions:} % TODO
+\textbf{Background:} A battery lawn mower with skid steering spends much of its energy turning in place, yet published complete coverage path planning (CCPP) methods for mowers optimise path length or the number of turns and measure energy afterwards, if at all.
+\textbf{Methods:} We split the lawn into boustrophedon cells, cover each cell with back-and-forth lanes, and join the cells with A* transitions; every method compared shares these steps.
+A skid-steer energy model gives the battery energy of straight segments and point turns.
+Our method chooses the decomposition direction by this energy and orders the cells with a genetic algorithm, with particle swarm optimisation as a variant, while the sweep angle and entry corner of each cell follow exactly by dynamic programming.
+We compare it with a re-implementation of the hybrid genetic ant colony method of Xie et al.\ (2024) on ten lawns, with equal budgets and paired tests.
+We also make the faculty's radio-controlled four-wheel mower autonomous with a fail-safe real-time controller, an inertial sensor and a fuzzy path tracker, tested in simulation with the pose taken from the simulator.
+\textbf{Results:} Our plans needed 10.3\% less energy than those of Xie et al.\ on average, and less on every lawn and seed ($p = 0.002$ over lawns), and 3.3\% less on the same decomposition.
+They had 24\% fewer turns, while the path length did not change significantly ($-1$\%).
+The direction choice accounted for 7.3\% and the ordering for 3.3\%.
+\textbf{Conclusions:} Skid-steer mowers should be planned by energy, and for them the decomposition direction, chosen by energy, matters more than the cell order.
 \end{abstract}

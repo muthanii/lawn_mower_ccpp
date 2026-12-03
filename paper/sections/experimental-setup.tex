@@ -1,30 +1,170 @@
 \section{Experimental setup}
 \label{sec:experimental-setup}
 
-% WRITING PROMPTS (comments only; they do not print). About 2 pages. The
-% reference draft is notes/experimental-setup-draft.tex. Cover, in order:
-%
-% - Robot model: which parameters, and that the faculty robot replaces the
-%   placeholder before submission.
-% - Test lawns (Fig. test-lawns and the lawn table): seven hand-made and three
-%   random lawns, 7 to 15 cells. Note that the README and the figure give
-%   random_1 = 576 m2, random_2 = 583 m2 and 10 cells after the decomposition
-%   fix; the draft table still has the old values. Use the figure's numbers.
-% - Compared methods: ours (direction + GA), our ordering alone (GA, PSO), Xie
-%   et al. re-implemented (with the interpretation table), Xie et al. on our
-%   direction, the length-and-turns ablation, and the exact optimum on <= 8 cells.
-% - Budget and seeds: 20 000 evaluations, seeds 0-9, 100 runs per method.
-% - Tuning protocol on separate lawns.
-% - Metrics and statistics (paired Wilcoxon, Holm, rank-biserial r).
-% - Implementation and hardware: fill in CPU and memory.
-%
-% Ask yourself: could a reader rerun every number from this section and the
-% repository alone? If not, add what is missing.
+All methods plan on the same lawns, with the same free area, cell decomposition, lanes, transitions and energy model (Section~\ref{sec:method}).
+They get the same budget of evaluations and the same random seeds.
+
+\subsection{Robot model}
+\label{sec:setup-robot}
+
+The energy model uses the Pioneer~3-AT parameters of Table~\ref{tab:robot-parameters}: mass 12.0~kg, track width 0.394~m, wheelbase 0.268~m, and the rolling resistance (0.0371), lateral friction (0.4437) and ICR expansion factor (1.5) that Yu et al.\ identified for this robot~\cite{yuDynamicModelingSkidsteered2009}.
+The robot drives at 0.7~m/s and turns in place at $140^\circ$/s.
+The drivetrain efficiency is set to 0.6 and the auxiliary power to zero, so only traction energy is counted.
+The cutting width, and with it the lane spacing, is $w = 0.5$~m.
+These values stand in for the faculty robot until it has been measured; the experiments will then be repeated with its parameters.
+
+\subsection{Test lawns}
+\label{sec:setup-lawns}
+
+We compare the methods on ten lawns (Fig.~\ref{fig:test-lawns}, Table~\ref{tab:lawns}).
+Seven were drawn by hand to resemble common gardens: rectangles with flower beds, a shed in a corner, an L-shaped lawn, an irregular boundary with a pond, and lawns with round trees.
+Three were generated from fixed seeds with random rectangular beds and round trees, placed at least 2~m apart, and redrawn until the lawn had 6 to 15 cells.
+Round obstacles are octagons.
+With the default decomposition (lanes along $y$) the lawns have 7 to 13 cells.
+Each lawn has a fixed start pose inside the free area.
+All ten lawns are wider than they are tall.
+
+\begin{table}[t]
+\centering
+\caption{Test lawns. Cells: number of cells of the default decomposition (lanes along $y$) at a cutting width of 0.5~m.}
+\label{tab:lawns}
+\small
+\begin{tabular}{l r r p{0.45\linewidth}}
+\toprule
+Lawn & Cells & Area (m$^2$) & Content \\
+\midrule
+\texttt{two\_beds} & 7 & 216 & Small rectangle, two flower beds \\
+\texttt{backyard} & 7 & 396 & Shed in a corner, a bed and a tree \\
+\texttt{l\_shape} & 7 & 452 & L-shaped lawn, two beds \\
+\texttt{three\_beds} & 10 & 400 & Rectangle, three staggered beds \\
+\texttt{garden} & 10 & 689 & Irregular boundary, tree, triangular bed, pond \\
+\texttt{park\_trees} & 13 & 975 & Large rectangle, four round trees \\
+\texttt{sports\_edge} & 13 & 1273 & Large rectangle, beds and a tree \\
+\texttt{random\_1} & 10 & 576 & Three random obstacles (seed 1) \\
+\texttt{random\_2} & 10 & 583 & Three random obstacles (seed 2) \\
+\texttt{random\_3} & 7 & 591 & Two random obstacles (seed 3) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Compared methods}
+\label{sec:setup-methods}
+
+\paragraph{Ours}
+The full method: the decomposition direction chosen by energy (Section~\ref{sec:method-direction}), then the GA order (Section~\ref{sec:method-ordering}).
+
+\paragraph{Our ordering alone}
+The energy GA, and the energy PSO, on the default decomposition, without the direction choice.
+
+\paragraph{Xie et al.}
+We re-implemented the hybrid genetic ant colony optimisation (HGACO) of Xie et al.~\cite{xieHybridGeneticAnt2024}, the published method closest to ours.
+Xie et al.\ order the sub-regions as a closed travelling salesman tour over their centre points with Euclidean distances, and they measure path length, turns and coverage only after planning.
+A GA with partially mapped crossover~\cite{goldbergAllelesLociTraveling1985} and inversion mutation searches first.
+Its best tour then raises the initial pheromone of an ant system, in which the weights $\alpha$ and $\beta$ change with a sigmoid over the iterations and the evaporation rate follows a Gaussian density.
+Each next cell is entered at the corner nearest to the robot.
+We use the parameter values of their paper: a population of 400, crossover probability 0.5, mutation probability 0.9, 100 ants, $\alpha = 8$, $\beta = 1$, $Q = 100$ and $\mu = 0.95$.
+Some details are left open in the paper, and Table~\ref{tab:xie-interpretation} gives our reading of each.
+Their decomposition into rectangles on an occupancy grid, and their A* on that grid, are replaced by the shared pipeline of Section~\ref{sec:method}, so that only the ordering differs.
+For this reason we report the method as a re-implementation, and we do not compare with the numbers in their paper, which come from other maps and another robot.
+
+\begin{table}[t]
+\centering
+\caption{Details of Xie et al.~\cite{xieHybridGeneticAnt2024} that the paper leaves open, and how we read them.}
+\label{tab:xie-interpretation}
+\small
+\begin{tabular}{p{0.3\linewidth} p{0.62\linewidth}}
+\toprule
+Item & Our reading \\
+\midrule
+Eqs.~9--10, printed with $1 - e^{-x}$ in the denominator & The sigmoid that the text describes: $\alpha' = \alpha\,\sigma(x) + \mu\beta$, $\beta' = \beta\,(1 - \sigma(x))$ \\
+Sigmoid step $x$ & Linear from $-6$ to $6$ over the ant colony iterations \\
+Eqs.~11--12, mean and $\sigma$ not given & Mean 0, $\sigma = 1$, negative exponent; $\rho$ falls from 0.60 to 0.2 \\
+Initial pheromone & 0.5 on every edge, 2.0 on the edges of the best GA tour \\
+GA selection & Roulette wheel on fitness $1/L$, best tour kept \\
+Termination & The shared evaluation budget, split equally between GA and ant colony \\
+Start of the closed tour & At the cell whose centre is nearest to the robot start \\
+Corner of the first cell & The corner nearest to the robot start \\
+Sweep angle of a cell & The angle with the fewest turns, chosen before ordering \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Xie et al.\ on our direction}
+The ordering of Xie et al., run on the decomposition that our method chose.
+It receives the direction at no cost, on top of its full budget.
+Against Xie et al.\ it isolates the effect of the direction; against our full method it isolates the effect of the ordering.
+
+\paragraph{Length and turns}
+An ablation that runs the HGACO search on the shared transition table with the exact variant choice, but minimises length plus turns, $J = L + w_T N$, with the path length $L$, the number of turns $N$ and $w_T = 1$~m per turn.
+It shares every input with our ordering and differs only in its objective.
+
+\paragraph{Exact optimum}
+On the four lawns with seven cells, the energy-optimal plan on the default decomposition is found by evaluating all $7! = 5040$ orders with Eq.~\eqref{eq:variant-dp}.
+It shows how close the searches come to the optimum.
+
+\subsection{Budget and seeds}
+\label{sec:setup-budget}
+
+Every stochastic method evaluates exactly 20\,000 orders per run, counting the orders of all its stages; for our method this includes the direction choice.
+Each method runs with seeds 0 to 9 on each lawn, which gives 100 runs per method.
+Planning time is the wall-clock time of the search, with the direction choice included where a method uses it.
+
+\subsection{Parameter tuning}
+\label{sec:setup-tuning}
+
+Every method was tuned with the same effort, on ten tuning lawns that are not among the test lawns.
+The tuning lawns are random lawns of $24 \times 16$~m with one or two obstacles and 6 or 7 cells, small enough for an exact optimum.
+Each method was run with five parameter settings, the first being its setting before tuning.
+Each setting ran at budgets of 1000 and 2000 evaluations with three seeds, which gives 60 runs per setting.
+A setting scored one point for each run that reached the exact optimum of the method's own objective: the energy for our searches, the centre tour for Xie et al., and the length-and-turns cost for the ablation.
+Ties went to the lower mean gap to the optimum, and then to the setting before tuning.
+The GA kept a population of 50 and its mutation probability went to 0.3 (54 of 60 runs at the optimum).
+The PSO kept 60 particles and its velocity limit went to 1.0 (34 of 60).
+For Xie et al.\ every setting reached the optimum in all 60 runs, so the tie rule kept their published values; the ablation also kept them.
+The tuning budgets are well below the 20\,000 of the experiments, so all searches are tuned for a tight budget.
+
+\subsection{Metrics}
+\label{sec:setup-metrics}
+
+For each run we record these quantities of the complete path, from the start pose to the end of the last cell:
+\begin{itemize}
+\item \emph{energy}, the modelled battery energy of Eq.~\eqref{eq:path-energy};
+\item \emph{energy per mowed area}, the energy divided by the area actually covered;
+\item \emph{path length} and \emph{turns}, counted as in Section~\ref{sec:method-cost};
+\item \emph{connection length}, the length of the path outside the cells (the start link and the transitions);
+\item \emph{coverage}, the part of the lawn inside the swath, which is the path widened by $w/2$ on each side;
+\item \emph{overlap}, the area mowed more than once, as a share of the swath;
+\item \emph{planning time}.
+\end{itemize}
+The blade stays on during transitions, so they count towards coverage and overlap.
+Lanes end at the boundary of the free area, and the swath does not extend past the end of a segment, so a band of width $c$ at the lane ends stays unmowed.
+Coverage is therefore below 100\% for every method, and it changes a little with the decomposition direction, which moves the band.
+The energy per mowed area corrects for this.
+
+\subsection{Statistical analysis}
+\label{sec:setup-statistics}
+
+Runs of two methods are paired by lawn and seed, and each pair gives a relative difference $d = 100\,(x_{\mathrm{ours}} / x_{\mathrm{other}} - 1)$ in percent.
+On each lawn, a two-sided Wilcoxon signed-rank test~\cite{wilcoxonIndividualComparisonsRanking1945} over the ten seeds tests whether $d$ is centred on zero, and the $p$-values are corrected for the ten lawns with the Holm method~\cite{holmSimpleSequentiallyRejective1979}.
+With ten seeds, the smallest possible $p$-value is $2/2^{10} \approx 0.002$, which becomes 0.020 after the correction.
+Seeds on one lawn are not independent, so the test across lawns uses the mean difference of each lawn, with the lawn as the unit.
+Relative differences make large and small lawns count the same.
+Pairs with no difference are left out of the tests.
+As effect size we give the matched-pairs rank-biserial correlation $r = (W^{+} - W^{-})/(W^{+} + W^{-})$~\cite{kerbySimpleDifferenceFormula2014}, which is $-1$ when our method is lower in every pair.
+The exact optimum is deterministic, so it is reported but not tested.
+
+\subsection{Implementation}
+\label{sec:setup-implementation}
+
+The planner is written in Python with NumPy, SciPy and Shapely, as a package of a ROS~2 workspace.
+The genetic operators run on a seeded NumPy generator, so every run can be repeated from its seed.
+% TODO: name the CPU and memory of the machine used for the final runs.
+The code, the test and tuning lawns, the experiment and analysis scripts, and the result data are available in the project repository and its archived release~\cite{ali2026lawnmowerccpp}.
+One command runs the experiments, and a second one builds the tables of Section~\ref{sec:results} from their output.
 
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{test-lawns}
-% DRAFT caption: rewrite in your own words.
 \caption{The ten test lawns with their boustrophedon cells in the default direction (lanes along $y$). Hatched: obstacles. Triangle: robot start. All panels share one scale; scale bar: 10~m.}
 \label{fig:test-lawns}
 \end{figure*}

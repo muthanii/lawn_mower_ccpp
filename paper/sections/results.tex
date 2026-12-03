@@ -1,35 +1,61 @@
 \section{Results}
 \label{sec:results}
 
-% WRITING PROMPTS (comments only; they do not print). About 2 pages. Report
-% facts here; keep the interpretation for the Discussion.
-%
-% The tables are generated from paper/data/ by
-%   ros2 run lawn_mower_planning analyze_results paper/data/ordering-pioneer3at-direction.csv --tables paper/tables
-% and the figures by paper/scripts/make_figures.py (see paper/scripts/README.md).
-% "Ours" in the tables is the full method: the decomposition direction chosen
-% by energy, then the GA order. Report the split of the gain (direction alone,
-% ordering alone) with it; see src/lawn_mower_planning/README.md.
-% They show the Pioneer 3-AT placeholder until the faculty robot runs are in.
-%
-% 1. Energy (Table ordering-energy, Fig. energy-results a). Ours uses less
-%    energy than Xie et al. on every lawn and every seed: -10.3 % on average
-%    (-6.4 % on random_3 to -14.2 % on two_beds), p = 0.002 over the lawns,
-%    r = -1.00. With the same decomposition the difference is -3.3 %.
-% 2. Where the gain comes from (Fig. energy-results b). Direction alone
-%    (Xie et al. on our direction vs. Xie et al.): -7.3 % on average; ordering
-%    alone: -3.3 %. Both are negative on every lawn.
-% 3. Example (Fig. example-plans, three_beds, seed 0): 10.39 -> 9.30 -> 8.92 kJ
-%    and 154 -> 115 -> 112 turns. Describe what the reader sees: the turned
-%    lanes and the shorter transitions.
-% 4. Other metrics (Table ordering-metrics): turns -24.4 %, path length -1.0 %
-%    (not significant), connection length, coverage -0.8 points (explain the
-%    clearance band), overlap, energy per mowed area -9.6 %.
-% 5. Search quality (Fig. convergence): on the four 7-cell lawns the GA finds
-%    the exact optimum in all 40 runs, at a median of 350 to 650 evaluations;
-%    the PSO in 36 of 40. So 20 000 evaluations are ample on these lawns.
-% 6. Planning time: 5.7 s against 2.4 s. Is that a problem for a mower that
-%    plans once per lawn? Say so in one sentence here or in the Discussion.
+The results below use the Pioneer~3-AT placeholder (Section~\ref{sec:setup-robot}).
+``Ours'' is the full method: the decomposition direction chosen by energy, then the GA order.
+
+\subsection{Energy}
+\label{sec:results-energy}
+
+Table~\ref{tab:ordering-energy} gives the energy of every method on every lawn, and Fig.~\ref{fig:energy-results}(a) shows the paired differences seed by seed.
+Our method needed less energy than Xie et al.\ on every lawn and with every seed.
+The mean difference over the lawns is $-10.3$\%, from $-6.4$\% on \texttt{random\_3} to $-14.2$\% on \texttt{two\_beds}.
+On each lawn the difference is significant at the smallest $p$-value that ten seeds allow after the Holm correction ($p = 0.020$), and across the lawns $p = 0.002$ with $r = -1.00$.
+Against the ordering of Xie et al.\ on the same decomposition, the difference is $-3.3$\% ($p = 0.002$, $r = -1.00$; Table~\ref{tab:ordering-metrics}).
+
+Our search returned the same plan, or nearly the same, with every seed: the standard deviation over seeds is below 0.01~kJ on nine lawns and 0.03~kJ on \texttt{sports\_edge}.
+The PSO variant of our ordering came within 0.4\% of the GA on every lawn (0.13\% on average).
+The length-and-turns ablation, which shares the transition table and the exact variant choice with our ordering, saved 1.5\% against Xie et al.\ on the default decomposition; our energy ordering saved 2.0\% there.
+
+\subsection{Where the gain comes from}
+\label{sec:results-split}
+
+Fig.~\ref{fig:energy-results}(b) splits the gain into the part due to the direction and the part due to the ordering.
+The ordering of Xie et al.\ on our direction used 7.3\% less energy than on the default direction (from $-4.4$\% on \texttt{random\_3} to $-11.0$\% on \texttt{garden}).
+Our ordering on that same direction saved a further 3.3\% (from $-2.1$\% to $-4.6$\%).
+Both parts are negative on every lawn.
+The direction choice picked lanes along $x$ on all ten lawns, against the default along $y$.
+
+Fig.~\ref{fig:example-plans} shows the three plans on \texttt{three\_beds} with seed 0.
+The plan of Xie et al.\ needs 10.39~kJ and 154 turns.
+On our direction, its lanes run along the long side of the lawn, and the same ordering needs 9.30~kJ and 115 turns.
+Our ordering on that direction needs 8.92~kJ and 112 turns. It visits the cells in another order, and its connection length is 26.4~m against 48.8~m for the centre-point tour on the same cells.
+
+\subsection{Other metrics}
+\label{sec:results-metrics}
+
+Table~\ref{tab:ordering-metrics} compares the two methods on the measures that Xie et al.\ report.
+Our plans have 24.4\% fewer turns ($p = 0.002$).
+Their path length is about the same: $-1.0$\% on average, not significant ($p = 0.275$), and longer than that of Xie et al.\ on three of the ten lawns.
+The connection length falls by 17.9\% on average, but this is not significant across the lawns either ($p = 0.432$).
+Coverage is 95.1\% against 95.9\%, a loss of 0.8 points that is consistent over the lawns ($p = 0.002$).
+It comes from the unmowed band at the lane ends (Section~\ref{sec:setup-metrics}), which lies elsewhere when the lanes run in another direction.
+The energy per mowed area, which corrects for this, falls by 9.6\%.
+Overlap does not change significantly.
+
+Against the ordering of Xie et al.\ on the same direction, every metric improves by a small, significant amount, except coverage, which falls by 0.3\%.
+The connection length there falls by 42\%, the largest relative change in the table, because on the same cells the order mainly decides the transitions.
+
+\subsection{Search quality and time}
+\label{sec:results-search}
+
+Fig.~\ref{fig:convergence} shows how far the best plan of each search is from the exact optimum as the search goes on, on the four 7-cell lawns.
+The GA found the exact optimum in all 40 runs, at a median of 350 to 650 evaluations depending on the lawn.
+The PSO found it in 36 of the 40 runs.
+On these lawns, 20\,000 evaluations are thus far more than the searches need.
+
+Our method took 5.7~s on average to plan a lawn, against 2.4~s for Xie et al.
+Most of the extra time goes into the direction choice, which decomposes the lawn and fills a transition table once for each candidate direction.
 
 \input{tables/ordering-energy}
 \input{tables/ordering-metrics}
@@ -37,7 +63,6 @@
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{example-plans}
-% DRAFT caption: rewrite in your own words.
 \caption{Plans on the \texttt{three\_beds} lawn, seed 0. (a) Xie et al. (b) The ordering of Xie et al.\ on our decomposition direction. (c) Ours. Numbers give the visiting order of the cells.}
 \label{fig:example-plans}
 \end{figure*}
@@ -45,7 +70,6 @@
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{energy-results}
-% DRAFT caption: rewrite in your own words.
 \caption{Energy of our plans relative to the baseline, per lawn. (a) Paired difference for each of the 10 seeds, against Xie et al.\ and against Xie et al.\ on the same decomposition direction. (b) The mean difference to Xie et al.\ split into the part from the direction choice and the part from the energy ordering, both in percent of the energy of Xie et al., so that they add up to the total (tick).}
 \label{fig:energy-results}
 \end{figure*}
@@ -53,7 +77,6 @@
 \begin{figure*}[t]
 \centering
 \includegraphics[width=\textwidth]{convergence}
-% DRAFT caption: rewrite in your own words.
 \caption{Gap of the best plan to the exact energy optimum during the search, on the four lawns of up to 8 cells (default direction). Lines: median of 10 seeds; bands: interquartile range.}
 \label{fig:convergence}
 \end{figure*}

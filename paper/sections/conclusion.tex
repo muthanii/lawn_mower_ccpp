@@ -1,12 +1,12 @@
 \section{Conclusion}
 \label{sec:conclusion}
 
-% WRITING PROMPTS (comments only; they do not print). Half a page, no new
-% results and no citations.
-%
-% - One paragraph: the problem, what you did, the main number (energy -10.3 %
-%   against Xie et al., -3.3 % on the same decomposition), and the lesson
-%   (plan by energy, and choose the decomposition direction by energy).
-% - One paragraph on future work: field runs on the faculty robot with the
-%   measured parameters, arc turns at lane ends, energy-optimal transitions
-%   instead of shortest ones, slopes, and replanning around new obstacles.
+A skid-steer mower pays for every turn in place, so a coverage plan that is short is not necessarily cheap in battery energy.
+We planned the coverage of such a mower by the energy of the whole path under a skid-steer model, chose the decomposition direction and the cell order by that energy, and chose the sweep angle and entry corner of each cell exactly for each order.
+On ten lawns, with the parameters of a placeholder robot, the plans needed 10.3\% less energy than a re-implementation of Xie et al., and 3.3\% less than their ordering on the same decomposition, with about the same path length and 24\% fewer turns.
+A skid-steer mower should therefore be planned by energy, and its decomposition direction, which any ordering method can use, should be chosen by energy before the order is tuned.
+We also made the faculty's radio-controlled mower ready for autonomous driving: a fail-safe controller between the receiver and the actuators keeps the operator in charge, and the whole chain was tested in simulation.
+
+The next step is to measure the faculty robot and repeat the experiments with its parameters, then to drive the plans on grass and check the energy model against the battery monitor.
+This needs a position sensor on the robot.
+The planner itself can be extended with arc turns at the lane ends, transitions that are shortest in energy rather than in length, a slope term in the energy model, and replanning around obstacles that appear during the mission.
