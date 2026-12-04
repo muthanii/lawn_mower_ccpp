@@ -1,0 +1,130 @@
+# Set up the workspace
+
+How to run the dev container, build the ROS 2 packages and sign in to GitHub. Back to the [README](../README.md).
+
+## Environment
+
+The project runs in a dev container. The container has:
+
+- ROS 2 **Lyrical Luth**, sourced in every shell.
+- Gazebo with the `ros_gz` bridge, `xacro`, `robot_state_publisher`, RViz and `teleop_twist_keyboard`.
+- Fields2Cover, and the Python packages NumPy, SciPy, Matplotlib, Shapely, DEAP and scikit-fuzzy.
+- Claude Code and the GitHub CLI.
+
+You can run the container in two places:
+
+| | GitHub Codespaces | Your computer |
+| --- | --- | --- |
+| You need | A GitHub account and a browser | Windows 11 with WSL2, Docker, an NVIDIA GPU and VS Code |
+| GUI apps show | In a desktop in a browser tab | On the Windows desktop, through WSLg |
+| Graphics | Software rendering on the CPU | Hardware OpenGL on the GPU |
+| Workspace path | `/workspaces/lawn_mower_ccpp` | `/home/ws` |
+| Config | `.devcontainer/codespaces/devcontainer.json` | `.devcontainer/devcontainer.json` |
+
+## Run on GitHub Codespaces
+
+[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/muthanii/lawn_mower_ccpp?quickstart=1&devcontainer_path=.devcontainer%2Fcodespaces%2Fdevcontainer.json)
+
+1. Click **Open in GitHub Codespaces** above.
+2. Click **Create new codespace**.
+
+   The first start builds the container image. This takes 10 to 15 minutes.
+
+3. To see GUI apps, open the **Ports** tab in VS Code.
+4. On the **Desktop (noVNC)** row (port 6080), click the globe icon.
+5. In the browser tab that opens, click **Connect**.
+6. In a VS Code terminal, run:
+
+   ```bash
+   gz sim shapes.sdf
+   ```
+
+   The Gazebo window opens in the noVNC desktop.
+
+The codespace uses a 4-core machine, because Gazebo is slow on 2 cores. A GitHub account gets free Codespaces hours each month. Then GitHub bills you. To stop the billing, stop or delete the codespace at [github.com/codespaces](https://github.com/codespaces).
+
+## Run on your computer
+
+You need Windows 11 with WSL2, Docker, an NVIDIA GPU and VS Code with the [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) extension.
+
+1. Clone the repository into the WSL file system:
+
+   ```bash
+   git clone https://github.com/muthanii/lawn_mower_ccpp.git ~/lawn_mower_ccpp
+   ```
+
+2. Open the folder from the WSL terminal:
+
+   ```bash
+   code ~/lawn_mower_ccpp
+   ```
+
+3. Click **Reopen in Container**.
+4. When VS Code asks for a configuration, select **Local (WSL2 and NVIDIA GPU)**.
+5. In a VS Code terminal, run:
+
+   ```bash
+   gz sim shapes.sdf
+   ```
+
+   The Gazebo window opens on the Windows desktop.
+
+The container user gets the name of your WSL user, so open the folder from WSL, not from a Windows path.
+
+## Build
+
+ROS 2 packages go in `src/`. A new VS Code terminal opens in the workspace root. In the workspace root, build the packages and use the result in the current shell:
+
+```bash
+colcon build --symlink-install
+source install/setup.bash
+```
+
+Before the first build, and after you add a dependency to a `package.xml`, install the system dependencies:
+
+```bash
+rosdep install --from-paths src --ignore-src -y
+```
+
+## GitHub sign-in
+
+In Codespaces, Git and `gh` are signed in when the codespace starts. Do not do these steps.
+
+On your computer, the container has its own SSH key. The key, the `gh` login and the Claude Code login stay in an encrypted Docker volume after a rebuild, so you sign in one time.
+
+1. Open a terminal. The first time, pick a passphrase for the logins.
+2. Run `gh auth login`.
+3. For the Git protocol, select **SSH**.
+4. For the SSH key, select `~/.ssh/id_ed25519.pub`.
+5. Run `ssh -T git@github.com` to check the connection.
+
+At each start, `.devcontainer/setup-ssh.sh` makes the key if there is none and adds it to GitHub as **ros2-devcontainer**.
+
+### Encrypted logins
+
+`~/.claude`, `~/.config/gh` and `~/.ssh` link into `~/.vault`. [gocryptfs](https://nuetzlich.net/gocryptfs/) keeps the files encrypted in the `vault-*` Docker volume and shows them in `~/.vault` only while it is unlocked.
+
+- After each start, the first terminal asks for the passphrase. Until you enter it, Claude Code and `gh` are signed out. If the Claude Code panel opened first, reload the window after you unlock.
+- To unlock again, run `bash .devcontainer/unlock-logins.sh`. To lock, run `fusermount3 -u ~/.vault`.
+- If you forget the passphrase, run `rm -rf ~/.vault-cipher/*`, open a new terminal to pick a new one, and sign in again.
+
+The first unlock moves the files from the old plain-text volumes (`claude-code-config-*`, `gh-config-*`, `ssh-config-*`) into the vault and empties them. Then remove their three lines from `mounts` in `.devcontainer/devcontainer.json`, rebuild, and delete the volumes in Docker Desktop.
+
+## Container settings
+
+| Setting | Value | Why |
+| --- | --- | --- |
+| `ROS_DOMAIN_ID` | `42` | Keeps this workspace apart from other ROS 2 systems on the network. |
+| `ROS_AUTOMATIC_DISCOVERY_RANGE` | `LOCALHOST` | Nodes find only nodes on this computer. |
+| `--net=host`, `--ipc=host`, `--pid=host` | on | DDS discovery and shared memory work as on the host. |
+| `GALLIUM_DRIVER=d3d12` | on | Mesa renders OpenGL on the GPU through WSL. |
+
+To connect to a real robot, remove `ROS_AUTOMATIC_DISCOVERY_RANGE` and use the same `ROS_DOMAIN_ID` on both machines.
+
+## Troubleshooting
+
+**GUI windows do not open.** In WSL, run `echo $DISPLAY`. It must not be empty. Run `wsl --update` in PowerShell and restart WSL.
+
+**Nodes do not see each other.** Make sure all terminals use the same `ROS_DOMAIN_ID`. Run `ros2 daemon stop`, then try again.
+
+**`Permission denied` in `/home/ws`.** Run `sudo chown -R $(whoami) /home/ws`.
