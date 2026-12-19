@@ -1,0 +1,296 @@
+\chapter{System Modelling}
+\label{ch:modelling}
+
+\section{Introduction}
+
+The planner of Chapter~\ref{ch:framework} needs to know what each manoeuvre of the robot costs in battery energy, and the path tracker needs to know how the robot responds to its commands. This chapter provides both. Section~\ref{sec:platform} describes the faculty robot as it was built, and Section~\ref{sec:retrofit} the electronics added to make it autonomous. Sections~\ref{sec:kinematics} and~\ref{sec:dynamics} give the kinematic and dynamic models of a skid-steer robot, and Section~\ref{sec:energy} derives from them the energy model that the planner uses as its objective. Section~\ref{sec:parameters} lists the parameters, and Section~\ref{sec:sim-model} describes how the robot and its electronics are represented in the Gazebo simulator.
+
+\section{The Faculty Robot}
+\label{sec:platform}
+
+The robot was built at the College of Information Engineering as a radio-controlled mower (grey blocks in Fig.~\ref{fig:robot-architecture}). Its chassis is a steel frame of $1200 \times 800$~mm. Four 24~V, 250~W gear motors drive the four wheels, of radius 0.165~m, and the robot steers by driving its left and right sides at different speeds. An L-faster dual-channel motor driver feeds the two sides, with one pulse input per side. The blade is turned by a 24~V, 500~W motor at 6000~rpm, which is switched through a relay chain. An EverExceed LiFePO$_4$ battery of 25.6~V and 100~Ah, about 2.56~kWh, supplies everything. The operator drives the robot with a Microzone 6C-MINI transmitter; its MC7RB-V2 receiver sends channel~1 to the right side of the driver, channel~2 to the left side, and channel~6 to the blade. These values come from the unpublished faculty manuscript that describes the robot under radio control, and the frame drawing settles its footprint.
+
+\subsection{Why four-wheel skid steering}
+
+A mower for campus lawns carries a heavy battery and a blade motor, and it must cross uneven ground and kerbs. Four driven wheels share the weight and the traction, and they keep the robot moving where a two-wheel robot with a caster would lose grip or let the caster sink into soft ground. Skid steering needs no steering mechanism: the four wheels are fixed, and the robot steers only by the speed difference between its sides. This makes the drive simple and robust, which suits a robot built and maintained at a college.
+
+A skid-steer robot can turn about its own centre, so it has a \emph{zero turning radius} (ZTR). For coverage this is a real advantage. At the end of a lane the robot can turn in place and enter the next lane without the headland, the strip of unmowed ground, that a car-like robot needs to turn. The price of ZTR is energy, because every turn in place makes the wheels slide sideways (Section~\ref{sec:dynamics}).
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{robot-architecture}
+\caption{Architecture of the robot. Grey blocks are on the faculty robot as built, which is driven by radio; blue blocks are added to make it autonomous. The real-time controller sits between the radio receiver and the actuators, so the operator can take over at any time.}
+\label{fig:robot-architecture}
+\end{figure}
+
+\section{The Autonomy Retrofit}
+\label{sec:retrofit}
+
+\subsection{Design principle}
+
+The retrofit adds the blue blocks of Fig.~\ref{fig:robot-architecture} and keeps the radio in the loop. A real-time controller sits between the receiver and the actuators (Fig.~\ref{fig:controller-wiring}). It reads four receiver channels, the bumper and the emergency-stop contact, and it writes the two drive pulses and the blade pulse. In manual mode it passes the sticks through, so the robot drives exactly as it did before the retrofit. In automatic mode it takes its velocity command from a companion computer that runs the planner and the path tracker under ROS~2. The operator can take over at any moment by flipping the mode switch on channel~5, and a lost radio link stops the robot in every mode. The receiver failsafe must be set so that channels~5 and~6 go low when the link is lost; with the factory values, channel~6 would stay at its centre and the blade could keep running.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{controller-wiring}
+\caption{Signal wiring of the real-time controller. It reads four receiver channels, the bumper and the emergency-stop contact, writes the drive pulses of the motor driver and the BLADE pulse of the PWM relay module, and exchanges commands and state with the companion computer.}
+\label{fig:controller-wiring}
+\end{figure}
+
+\subsection{Power distribution and blade switching}
+
+The blade is switched by a PWM relay module (RLY1 in Fig.~\ref{fig:power-schematic}), which the controller drives with its BLADE pulse. The module's relay contacts are rated 20~A at 14~V~DC. The blade motor draws
+\begin{equation}
+I_{\mathrm{blade}} = \frac{P_{\mathrm{blade}}}{V} = \frac{500~\mathrm{W}}{24~\mathrm{V}} \approx 20.8~\mathrm{A}
+\end{equation}
+at its rated power, which is beyond the rating of the contacts, all the more at a voltage higher than the rated 14~V. The relay therefore switches only the coil of a blade contactor K1, and K1 carries the blade current. A flyback diode D1 across the coil protects the relay from the voltage spike when the coil is switched off.
+
+The emergency stop S1 cuts the 24~V drive bus, which feeds the motor driver, the blade and the coil of K1. The logic supply is taken before S1, so the controller stays powered, sees the stop and latches it. The other added parts are a bumper strip on the chassis, an inertial measurement unit (IMU), a voltage and current monitor on the battery, and the companion computer. The robot has no position sensor yet: it has neither a satellite receiver nor wheel encoders.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{power-schematic}
+\caption{Power distribution. The emergency stop S1 cuts the 24~V drive bus: the motor driver, the blade and the coil of K1. The logic supply is taken before S1, so the controller stays powered and latches the stop. The PWM relay module RLY1 is driven by the controller's BLADE pulse and switches the coil of the blade contactor K1, which carries the blade current. D1 is the flyback diode of the coil. Fuse ratings are left to the final wiring.}
+\label{fig:power-schematic}
+\end{figure}
+
+The fuse ratings, the DC-DC converters and the controller board are not chosen yet, and they appear as typical parts in Figs.~\ref{fig:power-schematic} and~\ref{fig:controller-wiring}.
+\placeholder{Choose the controller board, the DC-DC converters and the fuse ratings, and update the figures.}
+
+\subsection{Controller state machine}
+
+The controller follows the state machine of Fig.~\ref{fig:controller-states}. The states are ordered by priority.
+\begin{enumerate}
+\item \textbf{ESTOP.} While the emergency stop is pressed, or after it was pressed and before it is re-armed, the drive is in neutral and the blade is off. To re-arm, the operator releases the stop and puts the mode switch to manual, so the robot cannot drive off on its own when the stop is released.
+\item \textbf{FAILSAFE.} A lost radio link also sets the drive to neutral and the blade off. The controller starts in this state until the receiver delivers its first frame.
+\item \textbf{MANUAL} and \textbf{AUTO.} Only when neither of the above holds does the mode switch choose between manual driving and automatic mode.
+\end{enumerate}
+In AUTO, a velocity command older than 0.5~s stops the drive and the blade, so a crashed companion computer cannot leave the robot driving. The bumper latches the same stop as S1, but only in AUTO. In MANUAL the operator is driving, and must be able to back the robot away from whatever it touched.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.75\textwidth]{controller-states}
+\caption{States of the real-time controller. The emergency stop has priority over a lost radio link, which has priority over the mode switch CH5. Only AUTO (blue) follows the companion computer.}
+\label{fig:controller-states}
+\end{figure}
+
+All of this exists for now as behavioural models in simulation. Each model reproduces what the part does to its signals (pulse widths, switch states, lags and timeouts), not its firmware, and the controller tests in the repository serve as the specification of the real board.
+
+\section{Kinematic Model}
+\label{sec:kinematics}
+
+\subsection{Frames and state}
+
+Two frames describe the robot (Fig.~\ref{fig:frames}). The world frame $\{W\}$ is fixed to the lawn, with axes $x$ and $y$ in the ground plane. The body frame $\{R\}$ is fixed to the robot, with its origin at the centre of the wheel rectangle, its $x_R$ axis pointing forward and its $y_R$ axis to the left. On flat ground the pose of the robot is
+\begin{equation}
+\mathbf{q} = \begin{bmatrix} x & y & \psi \end{bmatrix}^{\mathsf{T}},
+\end{equation}
+the position of the body origin in $\{W\}$ and the heading $\psi$ of $x_R$ from $x$. The body velocities are the forward speed $v$ along $x_R$ and the yaw rate $\omega = \dot{\psi}$.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=1.0, >={Stealth}]
+  % world frame
+  \draw[->, thick] (0,0) -- (7,0) node[right] {$x$};
+  \draw[->, thick] (0,0) -- (0,5) node[above] {$y$};
+  \node[below left] at (0,0) {$\{W\}$};
+  % robot body rotated
+  \begin{scope}[shift={(3.8,2.4)}, rotate=30]
+    \draw[thick, fill=gray!10] (-1.2,-0.8) rectangle (1.2,0.8);
+    % wheels
+    \foreach \sx in {-0.75,0.75} \foreach \sy in {-0.95,0.95}
+      \draw[fill=black] (\sx-0.32,\sy-0.12) rectangle (\sx+0.32,\sy+0.12);
+    % body axes
+    \draw[->, thick, blue!70!black] (0,0) -- (2.0,0) node[right] {$x_R$};
+    \draw[->, thick, blue!70!black] (0,0) -- (0,1.6) node[above] {$y_R$};
+    % track width and wheelbase
+    \draw[<->] (-1.55,-0.95) -- (-1.55,0.95) node[midway, left] {$B$};
+    \draw[<->] (-0.75,-1.35) -- (0.75,-1.35) node[midway, below] {$L$};
+    % speeds
+    \draw[->, very thick, red!70!black] (0.75,0.95) -- (1.55,0.95) node[above] {$v_{\mathrm{R}}$};
+    \draw[->, very thick, red!70!black] (0.75,-0.95) -- (1.25,-0.95) node[below right] {$v_{\mathrm{L}}$};
+  \end{scope}
+  \fill (3.8,2.4) circle (1.5pt);
+  % heading angle
+  \draw[dashed] (3.8,2.4) -- (5.8,2.4);
+  \draw[->] (5.2,2.4) arc (0:30:1.4) node[midway, right] {$\psi$};
+  \node[below] at (3.8,2.3) {$(x, y)$};
+\end{tikzpicture}
+\caption{World frame $\{W\}$ and body frame $\{R\}$ of the skid-steer robot, with track width $B$, wheelbase $L$ and the ground speeds $v_{\mathrm{L}}$ and $v_{\mathrm{R}}$ of the left and right sides.}
+\label{fig:frames}
+\end{figure}
+
+\subsection{Ideal kinematics}
+
+If the wheels rolled without slipping, a skid-steer robot would move like a differential-drive robot of track width $B$. With left and right wheel speeds $\omega_{\mathrm{L}}$ and $\omega_{\mathrm{R}}$ and wheel radius $r$,
+\begin{equation}
+v = \frac{r(\omega_{\mathrm{R}} + \omega_{\mathrm{L}})}{2}, \qquad
+\omega = \frac{r(\omega_{\mathrm{R}} - \omega_{\mathrm{L}})}{B},
+\label{eq:ideal-kinematics}
+\end{equation}
+and the pose changes as
+\begin{equation}
+\dot{x} = v \cos\psi, \qquad \dot{y} = v \sin\psi, \qquad \dot{\psi} = \omega.
+\label{eq:unicycle}
+\end{equation}
+Equation~\eqref{eq:unicycle} expresses the non-holonomic constraint
+\begin{equation}
+\dot{x} \sin\psi - \dot{y} \cos\psi = 0,
+\label{eq:nonholonomic}
+\end{equation}
+which says that the robot cannot move sideways: its velocity always points along $x_R$. The robot has three degrees of freedom in pose but only two inputs, so it must turn before it can move in a new direction. For a skid-steer robot the constraint holds only approximately, because the wheels slide; in a turn the body origin can drift slightly sideways~\cite{kozlowski2004skid}. For planning and tracking at low speed, Eq.~\eqref{eq:nonholonomic} is accurate enough.
+
+\subsection{Slip and the instantaneous centres of rotation}
+
+Real skid-steer robots turn more slowly than Eq.~\eqref{eq:ideal-kinematics} predicts, because their wheels slip. Mandow et al.~\cite{mandow_experimental_2007} and Yi et al.~\cite{jingang_yi_kinematic_2009} described this with the \emph{instantaneous centres of rotation} (ICRs) of the two sides: the points about which the left and right wheel contacts rotate. For a robot without slip the side ICRs lie at $\pm B/2$; with slip they lie further apart. A symmetric model replaces $B$ by an effective track width $\chi B$, where $\chi \geq 1$ is the \emph{ICR expansion factor}, and adds a longitudinal slip $s$ that scales the rim speed to the ground speed~\cite{yu_dynamic_2009,pentzer2014unicycle}:
+\begin{equation}
+v = \frac{r(1 - s)(\omega_{\mathrm{R}} + \omega_{\mathrm{L}})}{2}, \qquad
+\omega = \frac{r(1 - s)(\omega_{\mathrm{R}} - \omega_{\mathrm{L}})}{\chi B}.
+\label{eq:slip-kinematics}
+\end{equation}
+The ground speeds of the two sides then follow from the body velocities as
+\begin{equation}
+v_{\mathrm{L,R}} = v \mp \frac{\omega \chi B}{2}.
+\label{eq:side-speeds}
+\end{equation}
+The factor $\chi$ depends on the ground and must be identified for it, for example by comparing the commanded yaw rate with the yaw rate measured by a gyro. Yu et al.~\cite{yu_dynamic_2009} found $\chi \approx 1.5$ for the Pioneer~3-AT. The path tracker of Section~\ref{sec:fw-tracking} estimates the resulting turning gain online, so it does not need $\chi$ in advance.
+
+\section{Dynamic Model}
+\label{sec:dynamics}
+
+Three kinds of force act on each wheel of a skid-steer robot on flat ground: the traction force from the motor, along the wheel; the rolling resistance, against the rolling direction; and the lateral friction, against the sideways sliding of the wheel in a turn~\cite{wong2008ground,kozlowski2004skid}. The thesis uses a steady-state model with the following simplifications, which are acceptable for a robot that drives slowly on flat grass:
+\begin{itemize}
+\item the weight $mg$ is shared equally by the four wheels, so each carries $mg/4$;
+\item the rolling resistance of each wheel is $\mu_r$ times its normal load and acts against the ground speed of its side;
+\item the lateral friction of each sliding wheel is a Coulomb force $\mu_l$ times its normal load, independent of the sliding speed;
+\item speeds are low, so aerodynamic drag and the dynamics of the suspension and tyres are neglected.
+\end{itemize}
+
+\paragraph{Rolling resistance.} The two wheels of each side carry $mg/2$ and roll at the ground speed of their side. The rolling resistance on both sides needs the power
+\begin{equation}
+P_{\mathrm{roll}} = \mu_r \frac{mg}{2} \left( |v_{\mathrm{L}}| + |v_{\mathrm{R}}| \right).
+\label{eq:roll-power}
+\end{equation}
+
+\paragraph{Lateral friction in a turn.} When the robot turns at the yaw rate $\omega$ about its centre, the wheels at $\pm L/2$ along the body slide sideways at the speed $|\omega| L/2$. Each of the four wheels meets the friction force $\mu_l mg/4$, so the turning resistance moment about the centre is
+\begin{equation}
+M_r = 4 \cdot \mu_l \frac{mg}{4} \cdot \frac{L}{2} = \mu_l \frac{mgL}{2},
+\end{equation}
+and the power needed to overcome it is
+\begin{equation}
+P_{\mathrm{turn}} = M_r |\omega| = \mu_l \frac{mgL}{2} |\omega|.
+\label{eq:turn-power}
+\end{equation}
+This is the Coulomb form of the turning resistance of Wong~\cite{wong2008ground}. Yu et al.~\cite{yu_dynamic_2009} showed that the real resistance falls as the turn radius grows, so the Coulomb form over-estimates wide turns; for turns in place, which are the only turns of the plans in this thesis, it is a good approximation.
+
+\paragraph{Kinetic energy.} The kinetic energy of the robot is
+\begin{equation}
+E_k = \tfrac{1}{2} \left( m v^2 + I_z \omega^2 \right),
+\end{equation}
+with the yaw moment of inertia $I_z$. Accelerating needs the power $\dot{E}_k$; braking energy is not recovered, so only positive $\dot{E}_k$ counts.
+
+\section{Energy Model}
+\label{sec:energy}
+
+\subsection{Battery power}
+
+The battery delivers the mechanical power through the motors and the driver, with the drivetrain efficiency $\eta$, and it also feeds the electronics with the auxiliary power $P_{\mathrm{aux}}$:
+\begin{equation}
+P_{\mathrm{el}} = \frac{P_{\mathrm{roll}} + P_{\mathrm{turn}} + \max(\dot{E}_k, 0)}{\eta} + P_{\mathrm{aux}}.
+\label{eq:battery-power}
+\end{equation}
+The blade motor is not part of this model. Its power is the same for every plan of the same lawn while the blade runs, so it does not change which plan is best; Section~\ref{sec:res-sim} reports it separately from the simulation.
+
+\subsection{Energy of a straight segment}
+
+The robot drives every straight segment from rest at its top speed $v_{\max}$, with $\omega = 0$. Then $v_{\mathrm{L}} = v_{\mathrm{R}} = v_{\max}$, so $P_{\mathrm{roll}} = \mu_r m g v_{\max}$ and $P_{\mathrm{turn}} = 0$. Over a segment of length $\ell$, which takes the time $\ell / v_{\max}$, the rolling resistance needs $\mu_r m g \ell$, and accelerating from rest needs $\frac{1}{2} m v_{\max}^2$. The battery energy of the straight is therefore
+\begin{equation}
+E_{\mathrm{s}}(\ell) = \frac{\mu_r m g \ell + \frac{1}{2} m v_{\max}^2}{\eta} + P_{\mathrm{aux}} \frac{\ell}{v_{\max}}.
+\label{eq:straight-energy}
+\end{equation}
+
+\subsection{Energy of a turn in place}
+
+The robot turns in place at its top yaw rate $\omega_{\max}$, with $v = 0$. By Eq.~\eqref{eq:side-speeds} both sides then roll in opposite directions at the speed $\omega_{\max} \chi B / 2$, so $|v_{\mathrm{L}}| + |v_{\mathrm{R}}| = \omega_{\max} \chi B$, and Eq.~\eqref{eq:roll-power} gives $P_{\mathrm{roll}} = \mu_r \chi B \, mg \, \omega_{\max} / 2$. A turn by the angle $\varphi$ takes the time $|\varphi| / \omega_{\max}$. Integrating the rolling and turning powers over this time, and adding the rotational kinetic energy, gives the battery energy of the turn:
+\begin{equation}
+E_{\mathrm{r}}(\varphi) = \frac{\left( \mu_r \chi B + \mu_l L \right) \frac{1}{2} m g |\varphi| + \frac{1}{2} I_z \omega_{\max}^2}{\eta} + P_{\mathrm{aux}} \frac{|\varphi|}{\omega_{\max}}.
+\label{eq:turn-energy}
+\end{equation}
+In a turn in place both sides still roll, so the rolling term remains, but the lateral term $\mu_l L$ is usually much larger than $\mu_r \chi B$.
+
+Equations~\eqref{eq:straight-energy} and~\eqref{eq:turn-energy} are the only two manoeuvres of the plans in this thesis: the robot drives straight segments and turns in place at every vertex. Both are closed-form, so the planner can evaluate them many millions of times. They take as inputs the length of a segment or the angle of a turn, and they return joules.
+
+\subsection{What a turn costs}
+
+Fig.~\ref{fig:energy-model} plots both functions for the placeholder robot of Section~\ref{sec:parameters}. A straight costs 7.3~J per metre after a fixed 4.9~J to reach speed. A 90\textdegree\ turn costs 24~J, as much as 3.3~m of straight driving. On the plans of the experiments in Chapter~\ref{ch:results}, turns take on average 26\% of the energy of the proposed plans and 31\% of those of the baseline, and between 20\% and 40\% on single lawns (Fig.~\ref{fig:energy-model}c).
+
+For the faculty robot, the estimated values of Table~\ref{tab:robot-parameters} give 67~J per metre of straight driving (including 15~W of auxiliary power at 1.2~m/s) and 268~J for a 90\textdegree\ turn, so one turn costs as much as about 4.0~m of straight driving. This estimate rests on guessed values for the mass, the geometry and the friction on grass, and it is no substitute for measurements, but it suggests that the turn-to-straight ratio of the faculty robot is of the same order as that of the placeholder robot.
+\placeholder{Replace this estimate with the values of the measured faculty robot.}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{energy-model}
+\caption{Energy model of the placeholder robot (Pioneer 3-AT parameters). (a) Battery energy of a straight drive from rest. (b) Battery energy of a turn in place; a 90\textdegree\ turn costs as much as 3.3~m of straight driving. (c) Share of the plan energy spent in turns, for the plans of seed 0.}
+\label{fig:energy-model}
+\end{figure}
+
+\subsection{Checking the model}
+
+The model can be checked at three levels. Against the literature, its form follows Wong~\cite{wong2008ground} and its terrain values come from the experiments of Yu et al.~\cite{yu_dynamic_2009}. Against the simulation, a smoke test in Gazebo drives straight lines and turns in place and logs the energy of each segment next to the closed-form prediction of Eqs.~\eqref{eq:straight-energy} and~\eqref{eq:turn-energy}. Against the real robot, the battery monitor of the retrofit will measure the energy on grass, which is the first experiment planned with the faculty robot.
+\placeholder{Report the smoke-test comparison: measured against predicted energy per segment, and the mean error.}
+
+\section{Parameters}
+\label{sec:parameters}
+
+The faculty robot has not been measured yet: its mass, its track width and wheelbase, and the friction values on grass are still open. Until they are, the planning experiments use the parameters of a Pioneer~3-AT, a small four-wheel skid-steer robot for which Yu et al.~\cite{yu_dynamic_2009} identified the terrain values on a vinyl laboratory floor. Table~\ref{tab:robot-parameters} lists both robots with the source of every value, together with the estimate of the faculty robot that the Gazebo simulation uses.
+
+\begin{table}[htbp]
+\centering
+\caption{Robot parameters. P3-AT: the Pioneer 3-AT placeholder used in the planning experiments. Faculty: the faculty robot, where known. Estimate: the values used for the faculty robot in the Gazebo simulation, not measured. Sources: D, datasheet; Y, Yu et al.~\cite{yu_dynamic_2009}; U, the official ROS description of the Pioneer 3-AT; C, computed from other values; A, assumption; F, faculty manuscript and frame drawing; a dash, still to be measured.}
+\label{tab:robot-parameters}
+\small
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l r l r l r@{}}
+\toprule
+Parameter & Unit & P3-AT & Src. & Faculty & Src. & Estimate \\
+\midrule
+Mass $m$ & kg & 12.0 & D & -- & & 42.0 \\
+Yaw inertia $I_z$ & kg\,m$^2$ & 0.505 & C & -- & & 8.68 \\
+Track width $B$ & m & 0.394 & U & -- & & 0.92 \\
+Wheelbase $L$ & m & 0.268 & D & -- & & 0.55 \\
+Wheel radius $r$ & m & 0.111 & U & 0.165 & F & 0.165 \\
+Footprint & mm & $508 \times 497$ & D & $1200 \times 800$ & F & $1200 \times 1020$ \\
+Top speed $v_{\max}$ & m/s & 0.7 & D & 1.2 & F & 1.2 \\
+Top yaw rate $\omega_{\max}$ & \textdegree/s & 140 & D & -- & & 57.3 \\
+Rolling resistance $\mu_r$ & -- & 0.0371 & Y & -- & & 0.08 \\
+Lateral friction $\mu_l$ & -- & 0.4437 & Y & -- & & 0.6 \\
+ICR expansion $\chi$ & -- & 1.5 & Y & -- & & 1.5 \\
+Drivetrain efficiency $\eta$ & -- & 0.6 & A & -- & & 0.6 \\
+Auxiliary power $P_{\mathrm{aux}}$ & W & 0 & A & -- & & 15 \\
+Cutting width $w$ & m & 0.5 & A & -- & & 0.5 \\
+Drive motors & & $4 \times 12$~V & D & $4 \times 24$~V, 250~W & F & \\
+Battery & & 12~V, 21.6~Ah & D & 25.6~V, 100~Ah & F & \\
+Blade motor & & -- & & 24~V, 500~W & F & \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The Pioneer~3-AT is much smaller and lighter than the faculty robot, so the absolute energies in Chapter~\ref{ch:results} do not describe the faculty robot. The comparison between methods depends on the ratio of turn cost to straight cost, which Section~\ref{sec:disc-model} discusses. All tables and figures will be regenerated with the faculty robot once its parameters are measured. The repository lists, for each missing value, how to measure it: the geometry with a tape measure, the mass on a scale, the yaw inertia with a bifilar pendulum, the rolling resistance by a tow or coast-down test, the lateral friction from the power of a turn in place, and $\chi$ from the commanded and the measured yaw rate.
+
+\subsection{Battery capacity}
+
+The battery of the faculty robot stores $25.6~\mathrm{V} \times 100~\mathrm{Ah} = 2.56$~kWh. In the Gazebo runs of Section~\ref{sec:res-sim}, with the estimated parameters, mowing the 216~m$^2$ \texttt{two\_beds} lawn used about 208~Wh, of which about 186~Wh went to the blade, and left 91.9\% of the battery. At this rate a full charge would cover on the order of 2000~m$^2$, though the simulation does not model the load of real grass on the blade, so the true figure will be lower.
+\placeholder{Recompute the coverage per charge with measured blade power on grass.}
+
+\section{Simulation Model}
+\label{sec:sim-model}
+
+The robot is simulated in Gazebo~\cite{koenig2004gazebo} under ROS~2~\cite{macenski2022ros2}. Its model, in the Simulation Description Format (SDF), is generated from the same configuration file that the planner and the energy model read, so the simulated geometry, mass, inertia, friction and speed limits match the models; a test in the repository fails if a robot value appears in the code rather than in the configuration. The chassis is a box and the wheels are four cylinders. The drive uses Gazebo's differential-drive system with two wheels per side and the effective track width $\chi B$ of Eq.~\eqref{eq:slip-kinematics}.
+
+The simulated sensors are the IMU, whose gyro feeds the turning-gain estimate of the tracker, and the battery voltage and current monitor, which integrates the traction, blade and auxiliary energy. The electronics are simulated by ROS~2 nodes that model the radio transmitter and receiver, the real-time controller, the motor driver with its lag and acceleration limit, the blade motor with its spin-up time, the bumper and the battery. A scripted operator switches the radio to automatic mode at the start of a run, and a safety check plays the operator to test the reactions of the controller (Section~\ref{sec:res-sim}).
+
+The robot has no position sensor, so the simulation takes the robot's pose from Gazebo's ground truth. The tracking results therefore leave out localisation error. An extended Kalman filter, driven by the gyro and the forward speed modelled from the drive pulses and corrected by each position fix, is kept in the code for when a satellite receiver is added. The ground is flat and the grass is not simulated, so the blade draws its full cutting power whenever it spins.
+
+\section{Summary}
+
+This chapter described the faculty robot and the retrofit that makes it autonomous while keeping the operator in charge, and derived the closed-form energy of the two manoeuvres that make up a coverage plan: a straight segment and a turn in place. With the placeholder robot, a 90\textdegree\ turn costs as much as 3.3~m of straight driving, and turns take a quarter to a third of the energy of a coverage plan. The next chapter uses this energy as the objective of the planner.

@@ -1,0 +1,25 @@
+\chapter{Reproducing the Results}
+\label{app:software}
+
+The code, data and scripts are at \url{https://github.com/muthanii/lawn_mower_ccpp}, and each release is archived on Zenodo~\cite{ali2026lawnmowerccpp}. The repository contains a development container with ROS~2 and Gazebo, so the same environment can be rebuilt on any machine with Docker. The main commands, run from the root of the workspace after building it with \texttt{colcon build}, are:
+
+\begin{itemize}
+\item run the planning experiments of Chapter~\ref{ch:results} and write their CSV files:\\
+\texttt{ros2 run lawn\_mower\_planning run\_experiments}
+\item repeat the parameter tuning of Section~\ref{sec:setup-tuning}:\\
+\texttt{ros2 run lawn\_mower\_planning run\_tuning}
+\item build the result tables of Chapter~\ref{ch:results} from the CSV files:\\
+\texttt{ros2 run lawn\_mower\_planning analyze\_results}
+\item make the data figures and the electronics schematics:\\
+\texttt{python3 paper/scripts/make\_figures.py}\\
+\texttt{python3 paper/scripts/make\_schematics.py}
+\item run the complete system in Gazebo on a lawn:\\
+\texttt{ros2 launch lawn\_mower\_navigation coverage\_sim.launch.py \textbackslash}\\
+\texttt{\ \ \ \ lawn:=two\_beds}
+\item run the safety check against a running simulation:\\
+\texttt{ros2 run lawn\_mower\_navigation safety\_check}
+\item build this thesis:\\
+\texttt{latexmk -xelatex thesis/main.tex}
+\end{itemize}
+
+The unit tests of every package run with \texttt{colcon test}. They include tests that the energy model matches its closed form, that no robot value is written in the code instead of the configuration, that the decomposition produces monotone cells, that the dynamic programme returns the same plan as a brute-force search, and that the controller model follows the state machine of Fig.~\ref{fig:controller-states}.

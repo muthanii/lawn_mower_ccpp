@@ -1,0 +1,45 @@
+\chapter{Conclusions and Future Work}
+\label{ch:conclusions}
+
+\section{Conclusions}
+\label{sec:conclusions}
+
+A skid-steer mower pays for every turn in place, so a coverage plan that is short is not necessarily cheap in battery energy. This thesis planned the coverage of such a mower by the energy of the whole path under a skid-steer model, chose the decomposition direction and the cell order by that energy, and chose the sweep angle and entry corner of each cell exactly for each order. It also prepared the faculty's radio-controlled mower for autonomous operation and tested the complete chain in simulation. Measured against the objectives of Section~\ref{sec:objectives}:
+
+\begin{enumerate}
+\item \textbf{Energy model.} A steady-state skid-steer model gives the battery energy of a straight segment and of a turn in place in closed form (Chapter~\ref{ch:modelling}). With the placeholder robot, a straight costs 7.3~J per metre and a 90\textdegree\ turn 24~J, as much as 3.3~m of straight driving; turns take 26\% to 31\% of the energy of a coverage plan. The objective was met.
+\item \textbf{Energy-aware planner.} The planner decomposes the lawn by BCD, covers each cell in one of sixteen variants, joins the cells with exact A* transitions, chooses the variants by dynamic programming, the order by a GA or a PSO, and the direction by energy (Chapter~\ref{ch:framework}). The objective was met.
+\item \textbf{Fuzzy path tracker.} A 25-rule zero-order Sugeno controller with a learned turning gain tracked the plans of the simulated faculty robot with a mean error of 0.01~m and a largest error of 0.13~m. The objective was met in simulation.
+\item \textbf{Retrofit electronics.} A fail-safe real-time controller between the receiver and the actuators keeps the operator in charge, and passed all ten steps of the safety check in simulation. The objective was met in simulation; the hardware is still to be built.
+\item \textbf{Implementation.} The planner, the tracker and models of the robot and its electronics run in ROS~2 and Gazebo, and the code is open. The objective was met.
+\item \textbf{Evaluation.} On ten lawns, with ten seeds and paired tests, the plans needed 10.3\% less energy than a re-implementation of Xie et al.\ ($p = 0.002$), and 3.3\% less than their ordering on the same decomposition, with 24\% fewer turns and no significant change in path length. The direction choice gave 7.3\% and the ordering 3.3\%. The objective was met, with the placeholder robot.
+\end{enumerate}
+
+The most important finding is that a skid-steer mower should be planned by energy, and that its decomposition direction, chosen by energy, matters more than the order of its cells. A mower manufacturer could act on this directly: choose the lane direction of each lawn by a model of the robot's turning energy, before any optimisation of the cell order, and count turns at their true cost rather than by a weight chosen by hand.
+
+\section{Limitations}
+\label{sec:limitations}
+
+The simulation could not capture several features of a real lawn: uneven ground and slopes, wet or long grass and its load on the blade, the error of satellite positioning near buildings and trees, and the ageing of the battery. The planning experiments use the parameters of a placeholder robot much smaller than the faculty robot, and the terrain values of a laboratory floor. Of all the assumptions, the ratio of turn cost to straight cost matters most: it drives both the direction choice and the ordering, and on real grass it could be higher or lower than in the model. The size of the gain, though not the method, depends on it.
+
+\section{Future Work}
+\label{sec:future-work}
+
+The next step is to port the system to the faculty's robot. This means measuring the robot (its mass, geometry and friction values on the target grass), building the retrofit electronics and writing the firmware of the real-time controller to the specification of the simulation tests, adding a position sensor such as an RTK satellite receiver fused with the IMU in the extended Kalman filter that the code already contains, and repeating the experiments of Chapter~\ref{ch:results} with the measured parameters. The first measurement on the real robot should be the energy of straight segments and turns in place on grass, read from the battery monitor, to check the energy model of Chapter~\ref{ch:modelling}.
+
+The planner can then be extended in several directions:
+\begin{itemize}
+\item arc turns at the lane ends, which a skid-steer robot can drive and which may cost less than two turns in place;
+\item transitions that are shortest in energy rather than in length;
+\item a slope term in the energy model, which would make the best direction depend on the terrain;
+\item reactive avoidance of obstacles that appear during the mission, with a range sensor and a fuzzy avoidance layer, and replanning of the cells that the avoidance leaves uncut;
+\item cells covered with different patterns, for example spirals in cells where lanes need many turns;
+\item coverage by several robots, which would add the assignment of cells to robots to the search.
+\end{itemize}
+
+A doctoral continuation of this work could ask how a mower should plan its coverage when its energy model is not known in advance but learned from its own battery monitor while it mows: an energy-aware planner that adapts its costs, and with them its direction and order, to the grass, the season and the state of its battery.
+
+\section{Publications}
+
+The planner and its evaluation were submitted as a journal paper to \textit{Biomimetic Intelligence and Robotics} in December 2026, and posted as a preprint on Preprints.org (see the List of Publications).
+\placeholder{Update the status of the journal paper before submission of the thesis.}

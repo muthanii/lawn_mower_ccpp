@@ -1,0 +1,33 @@
+\chapter{Robot Parameters and Measurements Needed}
+\label{app:parameters}
+
+Each robot is described by one configuration file in the package \texttt{lawn\_mower\_robot}. Every value carries a unit and a source, and the loader refuses a file with a missing value, an unknown field, a wrong unit or a source that is not listed. Three files exist:
+\begin{itemize}
+\item \texttt{pioneer3at.yaml}: the Pioneer~3-AT placeholder used in the planning experiments, with a source for every value;
+\item \texttt{faculty\_robot.yaml}: the faculty robot, filled from the frame drawing and the faculty manuscript where possible, with the other values marked as still to be measured, so that it does not load yet;
+\item \texttt{faculty\_robot\_estimate.yaml}: the faculty robot at its real size, with estimates for every value that is not measured, used only by the Gazebo simulation.
+\end{itemize}
+
+Table~\ref{tab:measurements} lists the measurements needed from the faculty robot before the experiments can be repeated with it.
+
+\begin{table}[htbp]
+\centering
+\caption{Measurements needed from the faculty robot, and how to make them.}
+\label{tab:measurements}
+\small
+\begin{tabularx}{\textwidth}{@{}l X X@{}}
+\toprule
+Group & Quantities & Method \\
+\midrule
+Geometry & Track width $B$, wheelbase $L$, loaded wheel radius $r$, tyre width, overall size & Tape measure; $r$ from the distance per wheel revolution divided by $2\pi$ \\
+Inertia & Operating mass with batteries, mass of one wheel, yaw inertia $I_z$ & Scale; bifilar pendulum or CAD for $I_z$ \\
+Drive & Gear ratio, top wheel speed, top wheel torque, drivetrain efficiency $\eta$ & Motor datasheet or no-load test; battery power against wheel power on a test run \\
+Motor & Rated current and power & Motor plate \\
+Battery & Nominal voltage and capacity & Battery label \\
+Limits & Top linear and angular speeds and accelerations & Controller or firmware settings \\
+Terrain & Rolling resistance $\mu_r$, lateral friction $\mu_l$, ICR expansion $\chi$, longitudinal slip $s$ on the target grass & Tow or coast-down test; power of a turn in place; commanded against measured yaw rate; commanded against measured speed \\
+Electrical & Idle power of the computer, sensors and drivers, $P_{\mathrm{aux}}$ & Power meter \\
+Mower & Blade length, blade motor current while cutting & Tape measure; current clamp on grass \\
+\bottomrule
+\end{tabularx}
+\end{table}

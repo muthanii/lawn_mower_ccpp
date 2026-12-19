@@ -1,0 +1,271 @@
+\chapter{Literature Review and Theoretical Background}
+\label{ch:literature}
+
+\section{Introduction}
+
+This chapter gives the background that the rest of the thesis builds on. It first defines coverage path planning and the ways to measure a coverage path (Section~\ref{sec:cpp}), then explains cell decomposition (Section~\ref{sec:decomposition}) and the graph search and sequencing problems that join the cells (Section~\ref{sec:routing}). Section~\ref{sec:soft-computing} introduces the soft computing techniques used in the thesis: the genetic algorithm, particle swarm optimisation, ant colony optimisation and fuzzy logic. Section~\ref{sec:skid-steer-background} explains why turning is expensive for a skid-steer robot. Sections~\ref{sec:rw-mowers} to~\ref{sec:rw-fuzzy} review the related work, and Section~\ref{sec:gap} compares it and states the research gap.
+
+\section{Coverage Path Planning}
+\label{sec:cpp}
+
+\subsection{Definition}
+
+\emph{Coverage path planning} (CPP) is the task of finding a path that passes a robot's tool, here the cutting blade, over every point of a given area while avoiding obstacles~\cite{galceran_survey_2013,choset_coverage_2001}. It differs from ordinary point-to-point path planning in its goal. A point-to-point planner looks for a path from a start to a goal, and every point between them matters only as a way to get there. A coverage planner looks for a path whose \emph{swath}, the strip swept by the tool, covers the whole area, and the order in which the area is visited is part of the answer. When the path is required to cover every reachable point, the problem is called \emph{complete} coverage path planning (CCPP).
+
+\subsection{Measures of a coverage path}
+
+A coverage path is judged by several measures~\cite{galceran_survey_2013,liu_application_2024}:
+\begin{itemize}
+\item \emph{coverage}, the share of the free area inside the swath;
+\item \emph{overlap}, the share of the swath that is covered more than once;
+\item \emph{path length}, the total distance driven;
+\item \emph{number of turns}, which for a robot that must slow down or stop to turn adds time and energy;
+\item \emph{completion time}, which follows from the length, the turns and the speeds;
+\item \emph{energy}, the battery energy that the robot spends on the path.
+\end{itemize}
+For a battery mower the energy decides how much lawn can be cut on one charge, and the coverage decides whether the result is acceptable. Path length and turns are often used as proxies for energy, because they are easy to compute; Section~\ref{sec:skid-steer-background} explains why this proxy fails for a skid-steer robot.
+
+\subsection{Classification of methods}
+
+Surveys classify coverage methods in several ways~\cite{choset_coverage_2001,galceran_survey_2013,shen_coverage_2026}. By the knowledge of the environment, \emph{offline} methods plan with a known map before the robot starts, and \emph{online} (sensor-based) methods build the plan while the robot explores. By the way the area is represented, \emph{exact cellular decompositions} split the free area into cells whose union is exactly the free area, \emph{approximate} (grid-based) methods cover a grid of small cells, and other methods use spanning trees~\cite{gabriely2001spanning} or Voronoi partitions~\cite{huang_novel_2021}. Heuristic and learning-based methods form further groups: random bounce, the behaviour of most commercial mowers, belongs to the first, and deep reinforcement learning planners~\cite{chen_complete_2025} to the second.
+
+This thesis follows the classification by representation, because it decides how the plan is built. The planner of the thesis is an offline method based on an exact cellular decomposition, with soft computing used for the sequencing stage.
+
+\section{Cellular Decomposition}
+\label{sec:decomposition}
+
+\subsection{Trapezoidal decomposition}
+
+The \emph{trapezoidal} (vertical) decomposition is the classic exact decomposition of a polygonal area~\cite{latombe1991robot,choset2005principles}. A vertical line sweeps across the area, and at every vertex of the boundary or of an obstacle a line is drawn up and down until it meets an edge. The result is a set of trapezoids, each of which can be covered by simple back-and-forth motion. The drawback is the number of cells. A new cell starts at every vertex, even where the free area does not change its connectivity, so a polygon with many vertices produces many small cells, and each cell adds turns and transitions to the coverage path.
+
+\subsection{Boustrophedon cellular decomposition}
+
+The \emph{boustrophedon cellular decomposition} (BCD) of Choset and Pignon~\cite{choset_coverage_1998,choset_coverage_2000} removes the unnecessary cells. The name comes from the Greek for ``the way of the ox'', the back-and-forth motion of an ox ploughing a field. A sweep line moves across the free area, and its intersection with the area is a set of segments. BCD starts a new cell only at a \emph{critical point}, where the number of these segments changes: at an \emph{in} event, where an obstacle begins and one segment splits into two, and at an \emph{out} event, where an obstacle ends and two segments join (Fig.~\ref{fig:bcd-example}). Between two critical points the segments change only in length, and the region they sweep forms one cell.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[scale=0.75]
+  % lawn
+  \draw[thick] (0,0) rectangle (12,6);
+  % obstacle
+  \fill[gray!35] (4.5,2) -- (7.5,1.5) -- (8,4) -- (5,4.5) -- cycle;
+  \draw[thick] (4.5,2) -- (7.5,1.5) -- (8,4) -- (5,4.5) -- cycle;
+  % critical lines
+  \draw[dashed,red!70!black,thick] (4.5,0) -- (4.5,6);
+  \draw[dashed,red!70!black,thick] (8,0) -- (8,6);
+  % cell labels
+  \node at (2.25,3) {$C_1$};
+  \node at (6.25,5.3) {$C_2$};
+  \node at (6.25,0.75) {$C_3$};
+  \node at (10,3) {$C_4$};
+  % lanes in C1
+  \foreach \x in {0.5,1.25,...,4.0} \draw[blue!60,thin] (\x,0.3) -- (\x,5.7);
+  % critical points
+  \fill[red!70!black] (4.5,2) circle (2.5pt);
+  \fill[red!70!black] (8,4) circle (2.5pt);
+  \node[red!70!black,below right,font=\small] at (4.5,2) {in};
+  \node[red!70!black,above right,font=\small] at (8,4) {out};
+  % sweep arrow
+  \draw[-{Stealth},thick] (0,-0.6) -- (12,-0.6) node[midway,below,font=\small] {sweep direction};
+\end{tikzpicture}
+\caption{Boustrophedon cellular decomposition of a rectangular lawn with one obstacle. The sweep line moves from left to right; new cells begin only at the two critical points (in and out events), giving four cells. Cell $C_1$ is shown with its back-and-forth lanes.}
+\label{fig:bcd-example}
+\end{figure}
+
+Each BCD cell is \emph{monotone} with respect to the sweep line: every line parallel to the sweep line meets it in at most one segment. A monotone cell can always be covered by lanes parallel to the sweep line without leaving the cell, so the coverage of each cell is trivial, and the difficulty of the problem moves to the order of the cells and the transitions between them. BCD produces fewer cells than the trapezoidal decomposition, because vertices that do not change the connectivity of the sweep line do not start a cell~\cite{choset_coverage_2000}.
+
+\subsection{Morse and grid-based decompositions}
+
+Acar et al.~\cite{acar2002morse} generalised BCD to \emph{Morse decompositions}, in which the critical points are those of a Morse function on the free area. With a linear function the result is BCD, and with other functions the cells can be covered by spirals or other patterns, which suits curved obstacles and online coverage with sensors. Grid-based methods instead cover a grid of cells about the size of the tool, for example with the wavefront algorithm of Zelinsky et al.~\cite{zelinsky1993planning}. They handle any shape but tie the path to the grid, which produces staircase paths along oblique edges and many turns. This thesis uses BCD, because lawns are well described by polygons, because BCD cells are swept by straight lanes, which suit a robot that turns in place, and because the number of cells stays small enough for an exact choice of cell variants (Section~\ref{sec:fw-variants}).
+
+\subsection{Coverage inside a cell}
+
+Inside a cell the robot drives straight lanes, back and forth. The distance between two adjacent lanes is at most the cutting width $w$, so that the swaths touch or overlap, and the number of lanes follows from the width of the cell across the lanes. At the end of each lane the robot turns and moves to the next lane. A car-like robot needs a headland to turn, while a skid-steer robot can turn in place, at the cost of the energy discussed in Section~\ref{sec:skid-steer-background}. The direction of the lanes need not equal the sweep direction of the decomposition, and the robot may enter a cell at any corner; Chapter~\ref{ch:framework} calls each such choice a \emph{variant} of the cell.
+
+The sweep direction of the decomposition matters. Huang~\cite{huang_optimal_2001} showed that for a convex polygon the direction with the fewest lanes, and so the fewest turns, is parallel to one of its edges, and he chose the direction by the number of lanes. Bähnemann et al.~\cite{bahnemann_revisiting_2021} treated the sweep direction of every cell of an aerial coverage plan as part of a generalised travelling salesman problem.
+
+\section{Inter-Cell Routing and Graph Search}
+\label{sec:routing}
+
+\subsection{The sequencing problem}
+
+Once the area is split into $n$ cells, the robot must visit every cell once. The cost of a plan depends on the order, because the transition from the exit of one cell to the entry of the next depends on which cells they are and where the robot leaves and enters them. Choosing the order is therefore a variant of the \emph{travelling salesman problem} (TSP), the problem of visiting $n$ cities once each by the shortest tour. The TSP is NP-hard~\cite{garey1979computers}, and there are $n!$ orders of $n$ cells. When each cell can also be covered in several ways, each with its own entry and exit, the problem becomes a \emph{generalised} TSP (GTSP), in which one node is chosen from each group~\cite{bahnemann_revisiting_2021}. For the ten to fifteen cells of a typical lawn the number of orders is in the millions to the trillions, which motivates the heuristic searches of Section~\ref{sec:soft-computing}.
+
+\subsection{Shortest paths: Dijkstra and A*}
+
+The transitions between cells are shortest collision-free paths. Dijkstra's algorithm~\cite{dijkstra1959note} finds the shortest path from a start node to all other nodes of a graph with non-negative edge costs, by expanding nodes in the order of their distance $g(n)$ from the start. The A* algorithm of Hart, Nilsson and Raphael~\cite{hart_formal_1968} speeds this up by expanding nodes in the order of
+\begin{equation}
+f(n) = g(n) + h(n),
+\end{equation}
+where $h(n)$ is a heuristic estimate of the remaining cost from node $n$ to the goal. If $h$ never overestimates the true remaining cost, the heuristic is \emph{admissible} and A* returns an optimal path. For paths in the plane, the straight-line distance to the goal is admissible, because no path can be shorter than a straight line.
+
+\subsection{Visibility graph}
+
+A* needs a graph. Among polygonal obstacles in the plane, the shortest path between two points is a polyline whose interior vertices are vertices of the obstacles~\cite{lozano-perez_algorithm_1979}. The \emph{visibility graph} has the start, the goal and all obstacle vertices as nodes, and an edge between every two nodes that can see each other, that is, whose connecting segment does not cross an obstacle. A* with the straight-line heuristic on this graph returns the exact shortest path, without the discretisation error of a grid.
+
+\subsection{Wavefront}
+
+The wavefront algorithm~\cite{zelinsky1993planning} works on a grid. It assigns to every free cell its distance from the goal by a breadth-first expansion, and the robot then follows the decreasing values. For coverage, Zelinsky et al.\ followed the values in a way that visits every cell. The wavefront is simple and handles any shape, but its paths are tied to the grid. Since the planner of this thesis represents the lawn as polygons, it uses A* on the visibility graph for the transitions.
+
+\subsection{Dynamic programming}
+
+Dynamic programming (DP), introduced by Bellman~\cite{bellman1957dynamic}, solves a problem that can be split into stages by computing the best value of each stage from the best values of the previous one. It applies whenever the \emph{principle of optimality} holds: the remaining decisions of an optimal policy are optimal for the state that the earlier decisions reach. Chapter~\ref{ch:framework} uses DP to choose the variant of every cell exactly for a given order, which removes the variants from the search.
+
+\section{Soft Computing Techniques}
+\label{sec:soft-computing}
+
+Zadeh~\cite{zadeh1994soft} introduced the term \emph{soft computing} for methods that, unlike conventional ``hard'' computing, tolerate imprecision, uncertainty and approximate answers in exchange for tractability and robustness. Its main members are fuzzy logic, evolutionary computation and swarm intelligence, and neural networks. These methods suit the problems of this thesis for two reasons. The cell ordering problem has far too many orders for an exhaustive search on larger lawns, yet a near-optimal order found in seconds is enough for a mower that plans once and then mows for many minutes. And the steering of a skid-steer robot on grass depends on wheel slip, which is hard to model exactly, while a small set of fuzzy rules can encode the steering that an operator would use.
+
+\subsection{Genetic algorithm}
+
+The genetic algorithm (GA), introduced by Holland~\cite{holland1975adaptation} and popularised by Goldberg~\cite{goldberg1989genetic}, imitates natural selection. It keeps a \emph{population} of candidate solutions, each encoded as a \emph{chromosome}. A \emph{fitness} function scores each chromosome. In each generation, \emph{selection} chooses parents with a preference for fit chromosomes, \emph{crossover} combines two parents into children, and \emph{mutation} changes children at random to keep diversity. \emph{Elitism} passes the best chromosomes to the next generation unchanged, so the best fitness never gets worse.
+
+For cell ordering, a chromosome is a permutation of the cells, for example $(3, 1, 4, 2, 5)$ for five cells, meaning that cell~3 is mowed first. The fitness is the cost of the plan with this order, for example its energy. Ordinary crossover would produce children that repeat some cells and miss others, so permutation problems need special operators~\cite{simon2013evolutionary}. \emph{Order crossover} (OX)~\cite{davisApplyingAdaptiveAlgorithms1985} copies a random slice of one parent into the child and fills the remaining positions with the missing cells in the order in which they appear in the other parent (Fig.~\ref{fig:ox-example}). \emph{Partially mapped crossover} (PMX)~\cite{goldbergAllelesLociTraveling1985} also copies a slice, but places the other cells by a mapping between the two slices. A common mutation for orders is \emph{inversion}, which reverses a random segment of the permutation.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, minimum width=0.8cm, minimum height=0.7cm, font=\small},
+  hl/.style={box, fill=blue!15},
+  lab/.style={font=\small, anchor=east}]
+  \def\row#1#2#3{%
+    \node[lab] at (-0.2,#1) {#2};
+    \foreach \v [count=\i] in {#3} {
+      \node[box] at (\i*0.8,#1) {\v};
+    }}
+  \node[lab] at (-0.2,0) {Parent 1};
+  \foreach \v [count=\i] in {1,2,3,4,5,6,7,8} {
+    \ifnum\i>2\ifnum\i<6 \node[hl] at (\i*0.8,0) {\v};\else\node[box] at (\i*0.8,0) {\v};\fi\else\node[box] at (\i*0.8,0) {\v};\fi
+  }
+  \row{-1.1}{Parent 2}{5,7,1,8,2,6,3,4}
+  \node[lab] at (-0.2,-2.4) {Child};
+  \foreach \v [count=\i] in {8,2,3,4,5,6,7,1} {
+    \ifnum\i>2\ifnum\i<6 \node[hl] at (\i*0.8,-2.4) {\v};\else\node[box] at (\i*0.8,-2.4) {\v};\fi\else\node[box] at (\i*0.8,-2.4) {\v};\fi
+  }
+\end{tikzpicture}
+\caption{Order crossover (OX) on two visiting orders of eight cells. The slice (3, 4, 5) of Parent~1 is copied to the child in place. The other positions are filled with the remaining cells in the order of Parent~2: reading Parent~2 from the position after the slice and wrapping round gives 6, 3, 4, 5, 7, 1, 8, 2, and without the slice cells 6, 7, 1, 8, 2, which fill positions 6, 7, 8, 1 and 2 of the child.}
+\label{fig:ox-example}
+\end{figure}
+
+\subsection{Particle swarm optimisation}
+
+Particle swarm optimisation (PSO), introduced by Kennedy and Eberhart~\cite{kennedy1995particle}, imitates a flock of birds searching for food. Each \emph{particle} $i$ has a position $\mathbf{x}_i$ in the search space, a velocity $\mathbf{v}_i$, the best position it has found itself, $\mathbf{p}_i$ (its \emph{personal best}), and the best position found by its neighbours, $\mathbf{g}_i$ (the \emph{global} or neighbourhood best). In each step the velocity and position are updated by
+\begin{align}
+\mathbf{v}_i &\leftarrow \chi_c \left[ \mathbf{v}_i + c_1 \mathbf{r}_1 \odot (\mathbf{p}_i - \mathbf{x}_i) + c_2 \mathbf{r}_2 \odot (\mathbf{g}_i - \mathbf{x}_i) \right], \\
+\mathbf{x}_i &\leftarrow \mathbf{x}_i + \mathbf{v}_i,
+\end{align}
+where $\mathbf{r}_1$ and $\mathbf{r}_2$ are vectors of uniform random numbers in $[0,1]$, $\odot$ is the element-wise product, and $c_1$ and $c_2$ are the acceleration coefficients. Shi and Eberhart~\cite{shi1998modified} introduced an inertia weight on the old velocity, and Clerc and Kennedy~\cite{clerc_particle_2002} derived the \emph{constriction} form above, in which the factor $\chi_c = 0.7298$ with $c_1 = c_2 = 2.05$, that is $\chi_c c_1 = 1.49618$, makes the swarm converge without an explicit velocity limit.
+
+PSO works in a continuous space, while a visiting order is a permutation. The \emph{random keys} representation of Bean~\cite{bean_genetic_1994} bridges the two. A particle is a vector of $n$ real keys, and its order is the permutation that sorts the keys: the cell with the smallest key comes first. Any vector decodes to a valid order, so the PSO update needs no repair.
+
+\subsection{Ant colony optimisation}
+
+Ant colony optimisation (ACO), introduced by Dorigo et al.~\cite{dorigo1996ant}, imitates ants that find short paths to food by laying pheromone. For the TSP, each ant builds a tour city by city, choosing the next city $j$ from city $i$ with a probability proportional to $\tau_{ij}^{\alpha} \eta_{ij}^{\beta}$, where $\tau_{ij}$ is the pheromone on the edge, $\eta_{ij} = 1/d_{ij}$ is the inverse distance, and $\alpha$ and $\beta$ weigh the two. After all ants have built their tours, the pheromone evaporates at a rate $\rho$ and each ant adds pheromone on its tour in proportion to $Q/L$, where $L$ is the tour length. Short tours thus collect more pheromone and attract more ants. The baseline method of this thesis~\cite{xie_hybrid_2024} combines a GA with an ACO of this kind (Section~\ref{sec:rw-metaheuristic}).
+
+\subsection{Fuzzy logic and fuzzy control}
+
+Fuzzy logic, introduced by Zadeh~\cite{zadeh1965fuzzy}, lets a statement be partly true. A \emph{fuzzy set} $A$ on a universe $X$ is defined by a \emph{membership function} $\mu_A: X \to [0,1]$, which gives the degree to which each $x$ belongs to $A$. A triangular membership function with feet at $a$ and $c$ and peak at $b$ is
+\begin{equation}
+\mu_A(x) = \max\left( \min\left( \frac{x - a}{b - a}, \frac{c - x}{c - b} \right), 0 \right).
+\end{equation}
+
+A \emph{fuzzy logic controller} (FLC) has four parts (Fig.~\ref{fig:flc-structure}). \emph{Fuzzification} converts each crisp input into membership degrees in the input sets, for example ``the cross-track error is small to the left''. The \emph{rule base} holds rules of the form ``IF $e_d$ is $A$ AND $e_\psi$ is $B$ THEN $u$ is $C$''. \emph{Inference} computes the firing strength of each rule, usually as the minimum or the product of its input memberships, and \emph{defuzzification} converts the fired rules into one crisp output.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[node distance=0.6cm and 0.7cm,
+  blk/.style={draw, thick, rounded corners=2pt, minimum height=1.1cm, minimum width=2.2cm, align=center, font=\small, fill=blue!6},
+  >={Stealth}]
+  \node[blk] (fz) {Fuzzification};
+  \node[blk, right=of fz] (inf) {Inference};
+  \node[blk, right=of inf] (dfz) {Defuzzification};
+  \node[blk, above=of inf, fill=gray!10] (rb) {Rule base};
+  \draw[->, thick] ($(fz.west)+(-1.2,0)$) -- node[above, font=\small] {crisp} (fz);
+  \draw[->, thick] (fz) -- (inf);
+  \draw[->, thick] (inf) -- (dfz);
+  \draw[->, thick] (rb) -- (inf);
+  \draw[->, thick] (dfz.east) -- node[above, font=\small] {crisp} ++(1.2,0);
+\end{tikzpicture}
+\caption{Structure of a fuzzy logic controller.}
+\label{fig:flc-structure}
+\end{figure}
+
+The two common types differ in the consequents of the rules. In a \emph{Mamdani} controller~\cite{mamdani1975experiment}, each consequent is a fuzzy set; the fired output sets are combined and defuzzified, for example by the centroid of their union. In a \emph{Takagi--Sugeno} (Sugeno) controller~\cite{takagi1985fuzzy}, each consequent is a function of the inputs, and in the \emph{zero-order} case a constant $u_k$. The output is then the weighted average
+\begin{equation}
+u = \frac{\sum_k w_k u_k}{\sum_k w_k},
+\label{eq:sugeno-output}
+\end{equation}
+where $w_k$ is the firing strength of rule $k$. A zero-order Sugeno controller is cheap to compute, its output is a smooth function of the inputs, and its rule table can be read directly as a control map~\cite{passino1998fuzzy}. The path tracker of this thesis uses this type.
+
+Fuzzy control is attractive for a skid-steer robot because it needs no model of the wheel--ground contact. The yaw rate that a skid-steer robot reaches for a given command depends on the slip of its wheels, which changes with the ground, the load and the grass. A rule table can encode the steering that an operator would use (steer back towards the line, more strongly the further away the robot is) without that model~\cite{passino1998fuzzy}.
+
+\section{Turning Energy of Skid-Steer Robots}
+\label{sec:skid-steer-background}
+
+A skid-steer robot has fixed wheels or tracks on both sides and no steering mechanism. It drives straight when both sides turn at the same speed, and it turns when they turn at different speeds. During a turn the wheels cannot roll along their own direction only: the front and rear wheels of each side move partly sideways, so they must slide over the ground~\cite{wong2008ground,kozlowski2004skid}. The sliding wheels meet a lateral friction force, and the moment of these forces about the centre of the robot, the \emph{turning resistance moment}, must be overcome by the motors. In a turn in place, where the robot rotates about its own centre, this moment is the largest.
+
+Two consequences follow. First, the instantaneous centres of rotation of the two sides lie further apart than the track width, because the wheels slip; the kinematics of a skid-steer robot are therefore described with an expansion factor or with the positions of these centres, identified from experiments~\cite{mandow_experimental_2007,jingang_yi_kinematic_2009,pentzer2014unicycle}. Second, a turn costs much more energy than its angle suggests. Morales et al.~\cite{morales2009power,morales_simplified_2010} and Dogru and Marques~\cite{dogru2018physics,dogru2019headland} measured the power of skid-steer robots and found that turning on the spot can need several times the power of straight driving. A coverage path is full of turns, two at the end of every lane, so for a skid-steer robot the turns take a large share of the energy of the path. Chapter~\ref{ch:modelling} quantifies this share for the robot model of the thesis.
+
+\section{Related Work: Coverage for Lawn Mower Robots}
+\label{sec:rw-mowers}
+
+Liu et al.~\cite{liu_application_2024} reviewed path planning and tracking control for mower robots and described hybrid planners in three stages: divide the area into sub-regions and cover each with a simple pattern, search for the best order of the sub-regions, and plan the transfer paths between them. The planner of this thesis follows this scheme.
+
+Several recent mower planners build on the boustrophedon decomposition. Sigurdarson~\cite{sigurdarson2023coverage} planned the coverage of autonomous lawnmowers with an exact cellular decomposition, Moninec~\cite{moninec2021coverage} developed coverage planning for a robotic mower, Li and Yu~\cite{li2026simple} proposed a simple method based on boustrophedon decomposition for lawn mowing, and Shah et al.~\cite{shah_end--end_2025} built an end-to-end framework for robot lawnmower coverage based on cellular decomposition. Huang et al.~\cite{huang_novel_2021} used a Voronoi-based partition for robotic mowing in irregular environments, and Zhang et al.~\cite{zhang_path_2024} built a path planning system for an orchard mower based on an improved A*. Chen et al.~\cite{chen_complete_2025} learned a complete coverage policy for lawn mowing robots with deep reinforcement learning. A learned policy can adapt to unknown maps, but it needs long training, its result is hard to verify, and it gives no guarantee of complete coverage on a new lawn; for a known lawn, an exact decomposition with an optimised order is simpler and verifiable, which is why this thesis does not take the learning route.
+
+Most of these works measure path length, turns and coverage. Few of them model the energy of the mower, and none of those listed puts a skid-steer energy model inside the objective of the planner.
+\placeholder{CHECK which of these mower papers report tests on a real mower and which are simulation only, and add one sentence on that.}
+
+\section{Related Work: Metaheuristic Coverage in Agriculture}
+\label{sec:rw-metaheuristic}
+
+Agricultural field coverage faced the sequencing problem earlier than lawn mowing. Hameed et al.~\cite{hameed_optimized_2013} split a field with obstacle areas into blocks and used a GA to find the order of the blocks. Wu et al.~\cite{wu_field_2023} extended the GA chromosome for a transplanting robot to pairs of genes with multi-point mutation and a multi-objective fitness; on irregular fields their planner reduced the repeated area and the number of U-turns, and they reported an energy saving of 7.8\% on average. Han et al.~\cite{han_research_2024} guided the GA mutation with a Markov chain and reduced the path length, the turns and the repeated area. Sharma and Voruganti~\cite{sharma_multi-objective_2024} treated coverage path planning of a mobile robot as a multi-objective optimisation, and Zhang et al.~\cite{zhang_improved_2025} combined ant colony optimisation and a GA for multi-map path planning. Xie et al.~\cite{xie2023orchard} applied an improved PSO to the operation path of an orchard mower.
+
+Xie et al.~\cite{xie_hybrid_2024}, whose method is the baseline of this thesis, planned the full coverage of a gardening pruning robot in three steps. They split an occupancy grid into rectangles by extending the obstacle edges, ordered the rectangles as a closed travelling salesman tour over their centre points with Euclidean distances, and joined them with A* on the grid. The tour is searched first by a GA and then by an ant colony whose initial pheromone is raised along the best GA tour, with weights $\alpha$ and $\beta$ that change over the iterations and an evaporation rate that follows a Gaussian curve. Each next rectangle is entered at the corner nearest to the robot. Path length, turns, coverage and connection distance are measured only after planning.
+
+In this group, the objective of the search is a distance, a turn count, or a weighted mix of the two. Where energy appears, it is measured on the result or estimated from the number of turns, not computed from a model of the robot.
+
+\section{Related Work: Energy-Aware Planning for Skid-Steer Robots}
+\label{sec:rw-energy}
+
+The physics of skid-steer turning is well studied. Wong~\cite{wong2008ground} describes the turning resistance of skid-steer vehicles. Morales et al.\ modelled and identified the power of skid-steer tracked~\cite{morales2009power} and wheeled~\cite{morales_simplified_2010} robots on hard ground. Dogru and Marques~\cite{dogru2018physics} proposed a physics-based power model for skid-steered wheeled robots. Yu et al.~\cite{yu_dynamic_2009} built a dynamic model of a four-wheel skid-steer robot, the Pioneer~3-AT, and identified its friction values on two surfaces; this thesis uses their values for its placeholder robot. Kozłowski and Pazderski~\cite{kozlowski2004skid} and McCormick et al.~\cite{mccormick2022linear} modelled four-wheel skid-steer robots for control and simulation, and Trojnacki~\cite{trojnacki2025tracking} designed tracking control of a four-wheeled skid-steered robot with slip compensation.
+
+Several authors used such models for planning. Pentzer et al.~\cite{pentzer2016energy} planned point-to-point paths of a skid-steer vehicle by energy over mixed surface types. Trojnacki and Agakpe~\cite{trojnacki2026modelbased} planned global paths for robots with different kinematic structures with a model-based cost. Hoeller et al.~\cite{hoeller2019leo} considered the energy of a field robot in their exploration system. Dogru and Marques characterised the power of a skid-steer field robot and used it to optimise headland turns~\cite{dogru2019headland}, and later planned online coverage under an energy limit~\cite{dogru_eco-cpp_2022}. Baras and Dasygenis~\cite{baras_ugv_2023} reduced the turns of ground vehicles in multi-robot coverage to save energy. Of these, only the last two plan coverage, and neither orders the cells of a decomposition or chooses its direction by a skid-steer energy model.
+
+\section{Related Work: Fuzzy Control for Mobile Robots}
+\label{sec:rw-fuzzy}
+
+Fuzzy control is widely used to steer mobile robots, both to follow a path and to avoid obstacles reactively~\cite{passino1998fuzzy,tzafestas2014mobile}. For path following, the typical inputs are the distance from the path (cross-track error) and the heading error, and the output is a steering command or a yaw rate. For reactive obstacle avoidance, the inputs are the distances measured by range sensors in a few directions, and the outputs are the wheel speeds. The original proposal of this thesis planned a fuzzy layer for obstacle avoidance. The faculty robot has no range sensor, however, and the lawn's obstacles are known in advance, so the thesis uses fuzzy logic for path tracking instead, and leaves reactive avoidance of unknown obstacles to future work (Chapter~\ref{ch:conclusions}).
+
+\section{Comparison and Research Gap}
+\label{sec:gap}
+
+Table~\ref{tab:rw-comparison} compares the closest works on the points that matter for this thesis.
+
+\begin{table}[htbp]
+\centering
+\caption{Comparison of the closest related works. ``Energy in objective'': whether the planner minimises a model of the robot's energy. ``Direction'': whether the decomposition direction is chosen by the planner.}
+\label{tab:rw-comparison}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabularx}{\textwidth}{@{}>{\RaggedRight}p{3.3cm} >{\RaggedRight}X >{\RaggedRight}X >{\centering}p{1.6cm} >{\centering}p{1.5cm} >{\RaggedRight\arraybackslash}X@{}}
+\toprule
+Work & Decomposition & Sequencing & Energy in objective & Direction & Robot \\
+\midrule
+Hameed et al.~\cite{hameed_optimized_2013} & Field blocks & GA & No & No & Agricultural vehicle \\
+Wu et al.~\cite{wu_field_2023} & Field sub-regions & Improved GA & No (measured) & No & Transplanter \\
+Han et al.~\cite{han_research_2024} & Field sub-regions & Markov-chain GA & No & No & Agricultural robot \\
+Huang~\cite{huang_optimal_2001} & Line sweep & -- & No & Yes (lanes) & Generic \\
+Bähnemann et al.~\cite{bahnemann_revisiting_2021} & BCD & GTSP & No (flight cost) & Yes (per cell) & Aerial vehicle \\
+Xie et al.~\cite{xie_hybrid_2024} & Grid rectangles & GA + ACO & No (measured) & No & Gardening robot \\
+Chen et al.~\cite{chen_complete_2025} & Grid & Deep RL & No & -- & Lawn mower \\
+Dogru and Marques~\cite{dogru_eco-cpp_2022} & Online & -- & Energy limit & -- & Skid-steer \\
+Baras and Dasygenis~\cite{baras_ugv_2023} & Grid & Turn reduction & Turns as proxy & -- & Ground vehicles \\
+\midrule
+\textbf{This thesis} & BCD & GA / PSO + DP & \textbf{Yes (skid-steer)} & \textbf{Yes (energy)} & 4WD skid-steer mower \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\placeholder{CHECK each row of Table~\ref{tab:rw-comparison} against the papers in your Zotero library.}
+
+The gap is the following. Coverage planners for mowers and field robots order their cells by a distance or a turn count and measure energy after planning, while the energy models of skid-steer robots, which show that turns dominate, have been used for point-to-point paths and headland turns but not inside the objective that orders the cells of a coverage plan. The direction of the decomposition, which decides most of the turns, has been chosen by the number of lanes or a flight cost, not by the energy of a ground robot. This thesis closes the gap with a planner that chooses both the decomposition direction and the cell order by the battery energy of a skid-steer robot, and that tests the gain against a published method under controlled conditions.

@@ -1,0 +1,16 @@
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
+\thispagestyle{plain}
+\begingroup\setstretch{1.2}
+
+Most robotic lawn mowers on the market move at random inside a boundary wire. They cross the same ground many times, leave patches uncut for a long time, and waste battery energy. Complete coverage path planning (CCPP) replaces the random walk by a path that passes the cutter over every point of the lawn. Published CCPP methods for mowers, however, minimise the path length or the number of turns and measure energy afterwards, if at all. For a four-wheel skid-steer mower this is a poor guide: the robot turns by sliding its wheels sideways, and one turn in place can cost as much battery energy as several metres of straight driving.
+
+This thesis plans the coverage of a skid-steer lawn mower by energy. The lawn is split into boustrophedon cells, each cell is covered with back-and-forth lanes, and the cells are joined by A* transitions on a visibility graph. A steady-state skid-steer model gives the battery energy of straight segments and turns in place. The proposed method uses this energy to choose the direction of the decomposition, and orders the cells with a genetic algorithm (GA), with particle swarm optimisation (PSO) as a variant, while the sweep angle and entry corner of each cell are chosen exactly by dynamic programming. A fuzzy logic controller with 25 zero-order Sugeno rules tracks the planned path on the robot.
+
+The method was compared with a re-implementation of the hybrid genetic and ant colony method of Xie et al.\ (2024) on ten lawns, with equal evaluation budgets, ten seeds and paired Wilcoxon tests. With the parameters of a placeholder robot, the proposed plans needed 10.3\% less energy on average and less on every lawn and seed ($p = 0.002$), with 24\% fewer turns and no significant change in path length. The direction choice gave 7.3\% and the energy-aware ordering 3.3\%. The GA reached the exact optimum in all 40 runs on the lawns where it could be computed.
+
+The thesis also makes the faculty's radio-controlled four-wheel mower ready for autonomous operation, with a fail-safe real-time controller that keeps the operator in charge, an inertial sensor and a companion computer running ROS~2. The whole chain was tested in the Gazebo simulator, where the robot tracked the plans with a mean error of about 0.01 to 0.02~m and passed all ten steps of a safety check.
+
+\vspace{1em}
+\noindent\textbf{Keywords:} complete coverage path planning, lawn mower robot, boustrophedon decomposition, genetic algorithm, particle swarm optimisation, fuzzy logic control, skid steering, energy efficiency.
+\endgroup

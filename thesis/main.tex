@@ -1,0 +1,167 @@
+% MSc thesis, College of Information Engineering, Al-Nahrain University.
+% Build from the repository root:  latexmk -xelatex thesis/main.tex
+% (the root .latexmkrc changes into thesis/ so relative paths resolve).
+%
+% XeLaTeX is needed for the Arabic title page and abstract at the end.
+% Fonts: TeX Gyre Termes (a Times clone) and Amiri for Arabic.
+\documentclass[12pt,a4paper,oneside]{report}
+
+% ---------------------------------------------------------------- layout
+% CHECK the margins against the college's current rules. These are the
+% usual values for bound Iraqi theses: a wider binding margin on the left.
+\usepackage[a4paper,left=3.5cm,right=2.5cm,top=2.5cm,bottom=2.5cm,
+            headheight=15pt]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+
+% ---------------------------------------------------------------- fonts
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{fontspec}
+\setmainfont{TeX Gyre Termes}
+\usepackage{unicode-math}
+\setmathfont{TeX Gyre Termes Math}
+
+% ---------------------------------------------------------------- packages
+\usepackage{graphicx}
+\graphicspath{{figures/}{../paper/figures/}{../docs/images/}}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{ragged2e}
+\usepackage{longtable}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{caption}
+\captionsetup{font=small,labelfont=bf,labelsep=colon}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\setlist{itemsep=2pt,topsep=4pt}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric,calc,fit,backgrounds}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage[numbers,sort&compress]{natbib}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{fancyhdr}
+\usepackage{pdfpages}
+
+% Chapter numbers in words, as Iraqi theses print them.
+\newcommand{\chapterwords}[1]{%
+  \ifcase#1\or One\or Two\or Three\or Four\or Five\or Six\or Seven\or Eight\fi}
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\centering}
+  {\Large Chapter \chapterwords{\value{chapter}}}
+  {0.6em}
+  {\LARGE}
+  [\vspace{0.4em}\rule{\textwidth}{0.6pt}]
+\titlespacing*{\chapter}{0pt}{0pt}{1.6em}
+\titleformat{\section}{\normalfont\large\bfseries}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\normalsize\bfseries}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries\itshape}{\thesubsubsection}{0.8em}{}
+\setcounter{secnumdepth}{3}
+\setcounter{tocdepth}{2}
+
+\renewcommand{\cftchapleader}{\cftdotfill{\cftdotsep}}
+\renewcommand{\cftchappresnum}{Chapter~}
+\setlength{\cftchapnumwidth}{5.5em}
+\renewcommand{\cftfigpresnum}{Figure~}
+\setlength{\cftfignumwidth}{5.5em}
+\renewcommand{\cfttabpresnum}{Table~}
+\setlength{\cfttabnumwidth}{5em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[R]{\small\nouppercase{\leftmark}}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}[chapter]
+
+\usepackage[hidelinks]{hyperref}
+
+% Arabic, for the Arabic abstract and title page. polyglossia loads bidi,
+% which must come after hyperref.
+\usepackage{polyglossia}
+\setdefaultlanguage{english}
+\setotherlanguage{arabic}
+\newfontfamily\arabicfont[Script=Arabic,Scale=1.1]{Amiri}
+
+% ---------------------------------------------------------------- drafting
+% \placeholder marks text that is not backed by real results or that must
+% be filled in by the author. Set \showplaceholdersfalse to hide the marks
+% (the text stays), and search the source for \placeholder before submitting.
+\newif\ifshowplaceholders
+\showplaceholderstrue
+\newcommand{\placeholder}[1]{%
+  \ifshowplaceholders{\color{red!75!black}\textbf{[}#1\textbf{]}}\else#1\fi}
+
+\sisetup{detect-all}
+\usepackage{microtype}
+\setlength{\emergencystretch}{2em}
+
+\input{config}
+
+% ================================================================ document
+\begin{document}
+
+\pagenumbering{roman}
+\input{frontmatter/title}
+\input{frontmatter/verse}
+\input{frontmatter/certifications}
+\input{frontmatter/declaration}
+\input{frontmatter/dedication}
+\input{frontmatter/acknowledgements}
+\input{frontmatter/abstract}
+\input{frontmatter/publications}
+
+\cleardoublepage
+\phantomsection
+\addcontentsline{toc}{chapter}{Table of Contents}
+\tableofcontents
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{List of Figures}
+\listoffigures
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{List of Tables}
+\listoftables
+\input{frontmatter/abbreviations}
+\input{frontmatter/symbols}
+
+\clearpage
+\pagenumbering{arabic}
+\input{chapters/ch1-introduction}
+\input{chapters/ch2-literature}
+\input{chapters/ch3-modelling}
+\input{chapters/ch4-framework}
+\input{chapters/ch5-results}
+\input{chapters/ch6-conclusions}
+
+\clearpage
+\phantomsection
+\addcontentsline{toc}{chapter}{References}
+\renewcommand{\bibname}{References}
+\bibliographystyle{unsrtnat}
+\bibliography{../paper/references,thesis-extra}
+
+\appendix
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\centering}
+  {\Large Appendix \thechapter}
+  {0.6em}
+  {\LARGE}
+  [\vspace{0.4em}\rule{\textwidth}{0.6pt}]
+\input{backmatter/appendix-a-parameters}
+\input{backmatter/appendix-b-algorithms}
+\input{backmatter/appendix-c-software}
+
+% Arabic pages come last: a bound Iraqi thesis opens from the other side
+% for the Arabic title and abstract.
+\input{backmatter/arabic}
+
+\end{document}

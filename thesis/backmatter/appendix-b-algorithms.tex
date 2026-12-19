@@ -1,0 +1,48 @@
+\chapter{Pseudocode of the Search Methods}
+\label{app:algorithms}
+
+This appendix gives the pseudocode of the PSO variant of the proposed ordering and of the re-implemented method of Xie et al., to complete Algorithms~\ref{alg:variant-dp} to~\ref{alg:pipeline} of Chapter~\ref{ch:framework}.
+
+\begin{algorithm}[htbp]
+\caption{Energy-aware PSO ordering with random keys}
+\label{alg:pso}
+\begin{algorithmic}[1]
+\Require $n$ cells; transition table; budget $N_{\mathrm{eval}}$; swarm size $S = 60$; $\chi_c = 0.7298$; $c_1 = c_2 = 1.49618/\chi_c$; velocity limit $v_{\max} = 1$; restart after 20 moves without improvement
+\State draw keys $\mathbf{x}_i \in [0,1]^n$ and velocities $\mathbf{v}_i$ for $i = 1, \dots, S$
+\State decode each $\mathbf{x}_i$ to the order that sorts its keys; score it with Algorithm~\ref{alg:variant-dp}; $\mathbf{p}_i \gets \mathbf{x}_i$
+\While{evaluations $< N_{\mathrm{eval}}$}
+  \For{$i = 1$ \textbf{to} $S$}
+    \State $\mathbf{g}_i \gets$ the best personal best among particles $i-1$, $i$, $i+1$ on the ring
+    \State $\mathbf{v}_i \gets \chi_c \left[ \mathbf{v}_i + c_1 \mathbf{r}_1 \odot (\mathbf{p}_i - \mathbf{x}_i) + c_2 \mathbf{r}_2 \odot (\mathbf{g}_i - \mathbf{x}_i) \right]$, clipped to $\pm v_{\max}$
+    \State $\mathbf{x}_i \gets \mathbf{x}_i + \mathbf{v}_i$; decode and score
+    \State update $\mathbf{p}_i$ if the new order is better
+    \State \textbf{if} $\mathbf{p}_i$ has not improved for 20 moves \textbf{then} draw $\mathbf{x}_i$ again at random
+  \EndFor
+\EndWhile
+\State \Return the best order found and its variants
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[htbp]
+\caption{Re-implemented HGACO of Xie et al.~\cite{xie_hybrid_2024} (readings of Table~\ref{tab:xie-interpretation})}
+\label{alg:hgaco}
+\begin{algorithmic}[1]
+\Require cell centre points; robot start; budget $N_{\mathrm{eval}}$ split equally between GA and ACO
+\State fix the sweep angle of each cell to the one with the fewest turns
+\Statex \textit{GA stage}
+\State population of 400 random closed tours, starting at the cell nearest to the robot
+\While{GA evaluations $< N_{\mathrm{eval}}/2$}
+  \State roulette-wheel selection on fitness $1/L$ (Euclidean tour length over the centres); keep the best tour
+  \State PMX crossover with probability 0.5; inversion mutation with probability 0.9
+\EndWhile
+\Statex \textit{ACO stage}
+\State pheromone 0.5 on every edge, 2.0 on the edges of the best GA tour
+\For{iteration $t$ while ACO evaluations $< N_{\mathrm{eval}}/2$}
+  \State $x \gets$ linear from $-6$ to $6$ over the iterations; $\alpha' \gets \alpha\,\sigma(x) + \mu\beta$, $\beta' \gets \beta\,(1 - \sigma(x))$
+  \State each of 100 ants builds a tour with probabilities $\propto \tau_{ij}^{\alpha'} \eta_{ij}^{\beta'}$
+  \State evaporate at the Gaussian rate $\rho(t)$, from 0.60 down to 0.2; deposit $Q/L$ on each ant's tour, $Q = 100$
+\EndFor
+\State enter each next cell at the corner nearest to the robot; join cells with the shared A* transitions
+\State \Return the plan of the best tour
+\end{algorithmic}
+\end{algorithm}

@@ -1,0 +1,88 @@
+\chapter{Introduction}
+\label{ch:introduction}
+
+\section{Overview}
+\label{sec:overview}
+
+Lawns on university campuses, in public parks, around government buildings and on sports fields need cutting every week or two through the growing season. The work is simple, repetitive and physically tiring, and in a hot climate it is often done in the worst hours of the day. These properties make mowing a natural task for a robot, and robotic lawn mowers have become one of the most common service robots sold to households~\cite{liu_application_2024}.
+
+Most robotic mowers sold today, however, do not plan their path at all. A buried boundary wire marks the edge of the lawn, and the robot drives in a straight line until it senses the wire or bumps into an obstacle, then turns by a random angle and drives on. This \emph{random bounce} behaviour needs no map and no positioning, which made it cheap to build, but it has a high price in operation. A random path crosses the same ground many times, so the robot needs a long running time before the last patches are cut, and every extra pass costs battery energy. Some corners of an irregular lawn may stay uncut for days.
+
+In the last few years the technology that a planned path needs has become affordable. Real-time kinematic (RTK) satellite positioning gives centimetre-level position outdoors, inertial sensors cost a few dollars, and a small companion computer can run the Robot Operating System 2 (ROS~2)~\cite{macenski2022ros2} on board. With a known map and a known position, a mower can follow a planned path that covers the lawn once, in an order chosen to save time and energy. This is the problem of \emph{complete coverage path planning} (CCPP)~\cite{galceran_survey_2013,choset_coverage_2001}.
+
+This thesis sits where field robotics, smart agriculture and service robotics meet. Its subject is the coverage path of one particular kind of mower: a heavy four-wheel robot that steers by driving its left and right wheels at different speeds, known as \emph{skid steering}. Such a robot can turn on the spot, which is useful in a garden full of flower beds and trees, but every turn in place makes its wheels slide sideways over the ground, and that costs a great deal of energy. The thesis asks how the coverage path of such a robot should be planned when the goal is to save battery energy, and it answers with a planner built on soft computing techniques: a genetic algorithm, particle swarm optimisation and fuzzy logic.
+
+The robot that motivates the work is a radio-controlled four-wheel mower built at the College of Information Engineering, Al-Nahrain University. Part of the thesis therefore also deals with making that robot autonomous: the electronics that must be added, the safety rules they must obey, and the simulation in which the whole chain was tested before any wiring was done.
+
+\section{Problem Statement}
+\label{sec:problem-statement}
+
+The random bounce behaviour of commercial mowers fails in three ways. It wastes energy, because the robot drives over ground that is already cut. It leaves patches uncut, because nothing ensures that a random path reaches every corner within a given time. And it repeats passes without limit, which compacts the soil and wears the turf along the most visited lines.
+
+A planned coverage path solves these problems, but the usual way of planning it is not suited to a skid-steer robot. Published coverage planners for mowers and field robots minimise the path length, the number of turns, or a weighted sum of the two, and measure energy afterwards, if at all~\cite{hameed_optimized_2013,wu_field_2023,xie_hybrid_2024}. For a small two-wheel mower with a caster, a turn is cheap and the path length is a good guide to energy. For a four-wheel skid-steer robot it is not. Such a robot turns by sliding its wheels sideways against the ground~\cite{wong2008ground,yu_dynamic_2009}, and with the robot model used in this thesis one 90\textdegree\ turn in place costs as much battery energy as 3.3~m of straight driving. Two plans of the same length can therefore need quite different amounts of energy, and a planner that minimises length cannot see the difference.
+
+Systematic planners also leave a second lever unused. Most planners that split the lawn into cells fix the direction of the split in advance, for example along one axis of the map, and then optimise only the order in which the cells are visited. The direction, however, decides the shape of the cells, the number of lanes and with them most of the turns. A planner that fixes it gives up the largest part of the possible saving before the search even begins.
+
+In one sentence, the problem addressed by this thesis is: \emph{how to plan a path that covers a known lawn with a four-wheel skid-steer mower using as little battery energy as possible, where most of the energy difference between plans comes from turning}.
+
+\section{Literature Survey}
+\label{sec:literature-survey}
+
+This section gives a short survey of the work closest to the thesis. Chapter~\ref{ch:literature} returns to each group in more depth and states the research gap.
+
+Coverage path planning was surveyed by Choset~\cite{choset_coverage_2001} and by Galceran and Carreras~\cite{galceran_survey_2013}, and more recently by Shen et al.~\cite{shen_coverage_2026}. For mower robots in particular, Liu et al.~\cite{liu_application_2024} reviewed path planning and tracking control, and described hybrid planners in three stages: split the area into sub-regions, search for the order of the sub-regions, and plan the transfer paths between them. The boustrophedon cell decomposition of Choset and Pignon~\cite{choset_coverage_1998,choset_coverage_2000} is the most common first stage, and it underlies several recent mower planners~\cite{sigurdarson2023coverage,li2026simple,shah_end--end_2025}. Huang~\cite{huang_optimal_2001} showed that the sweep direction of a decomposition decides the number of lanes, and Bähnemann et al.~\cite{bahnemann_revisiting_2021} chose the sweep direction of every cell together with the visiting order for aerial coverage.
+
+The order of the sub-regions is a sequencing problem related to the travelling salesman problem, and soft computing methods are a common way to solve it. Hameed et al.~\cite{hameed_optimized_2013} used a genetic algorithm (GA) to order the blocks of an agricultural field, Wu et al.~\cite{wu_field_2023} extended the GA with a multi-objective fitness and reported an energy saving of 7.8\%, and Han et al.~\cite{han_research_2024} guided the GA mutation with a Markov chain. Xie et al.~\cite{xie2023orchard} applied an improved particle swarm optimisation (PSO) to an orchard mower. Xie et al.~\cite{xie_hybrid_2024} combined a GA with ant colony optimisation to plan the coverage of a gardening robot. Their method is the closest published work to this thesis and serves as its baseline. Learning-based planners have also appeared: Chen et al.~\cite{chen_complete_2025} learned the coverage policy of a mower with deep reinforcement learning.
+
+The energy of skid-steer robots has been studied separately. Wong~\cite{wong2008ground} describes the turning resistance of skid-steer vehicles, Morales et al.~\cite{morales2009power,morales_simplified_2010} and Dogru and Marques~\cite{dogru2018physics} modelled their power, and Yu et al.~\cite{yu_dynamic_2009} identified the friction values of a four-wheel skid-steer robot. Pentzer et al.~\cite{pentzer2016energy} planned point-to-point paths by energy, Dogru and Marques optimised headland turns~\cite{dogru2019headland} and planned coverage under an energy limit~\cite{dogru_eco-cpp_2022}, and Baras and Dasygenis~\cite{baras_ugv_2023} reduced the turns of ground vehicles to save energy. Few coverage planners, however, put a skid-steer turning model inside the objective that orders the cells and chooses the decomposition direction.
+
+\section{Aim and Objectives}
+\label{sec:objectives}
+
+The aim of this thesis is to develop and evaluate an intelligent complete coverage path planner that minimises the battery energy of a four-wheel skid-steer lawn mower, and to prepare the faculty's radio-controlled mower to follow its plans autonomously.
+
+The objectives, with the chapter that delivers each and the measure that shows it was met, are:
+\begin{enumerate}
+\item \textbf{Model} the battery energy of a skid-steer robot for straight driving and turning in place, in a closed form that a planner can evaluate many thousands of times (Chapter~\ref{ch:modelling}; measured by the energy of a straight metre and of a 90\textdegree\ turn).
+\item \textbf{Develop} a coverage planner that decomposes the lawn, covers each cell with lanes and joins the cells, and that chooses the decomposition direction and the cell order by that energy, using a GA and a PSO (Chapter~\ref{ch:framework}; measured by the energy of the plans).
+\item \textbf{Design} a fuzzy logic controller that tracks the planned path on a skid-steer robot whose turning response depends on wheel slip (Chapter~\ref{ch:framework}; measured by the tracking error in simulation).
+\item \textbf{Design} the electronics that make the faculty's radio-controlled mower autonomous without losing manual control, and specify their safety behaviour (Chapter~\ref{ch:modelling}; measured by the safety check in simulation).
+\item \textbf{Implement} the planner, the tracker and models of the robot and its electronics in ROS~2 and the Gazebo simulator (Chapters~\ref{ch:framework} and~\ref{ch:results}).
+\item \textbf{Evaluate} the planner against a published baseline on a set of test lawns, with equal budgets and paired statistical tests, and split the gain into its sources (Chapter~\ref{ch:results}; measured by energy, turns, path length, coverage and planning time).
+\end{enumerate}
+
+\section{Contributions}
+\label{sec:contributions}
+
+The main contribution of the thesis is an \emph{energy-aware coverage path planner for skid-steer mowers}. It chooses the decomposition direction and the cell order by the battery energy of the whole path under a skid-steer model, with a GA as the main search and a PSO as a variant, and it chooses the sweep angle and entry corner of each cell exactly, by dynamic programming, for each order.
+
+The supporting contributions are:
+\begin{itemize}
+\item a controlled comparison with a re-implementation of the method of Xie et al.~\cite{xie_hybrid_2024}, on shared cells, lanes and transitions, ten lawns, equal budgets and paired statistical tests, with the gain split into the part from the direction and the part from the order;
+\item a retrofit that makes a radio-controlled mower autonomous without losing manual control, with a fail-safe real-time controller, a relay that switches the blade contactor, and the sensors for autonomous driving, all modelled and tested in simulation;
+\item a fuzzy path tracker that learns the turning gain of the skid-steer robot from its gyro;
+\item open code, data and scripts that reproduce every number in the thesis~\cite{ali2026lawnmowerccpp}.
+\end{itemize}
+The planner and its evaluation were submitted as a journal paper to \textit{Biomimetic Intelligence and Robotics} (see the List of Publications).
+
+\section{Scope and Limitations}
+\label{sec:scope}
+
+The thesis plans offline, for a known map. The lawn is given as a polygon, the obstacles in it (flower beds, trees, a shed or a pond) are known and static, and the ground is flat. Obstacles that appear during the mission, such as a person or an animal, are handled by the safety layer, which stops the robot, but not by replanning. Slopes, wet grass and multiple robots are outside the scope.
+
+The faculty robot has not been measured yet: its mass, track width, wheelbase and friction values on grass are still unknown. Until they are, the planning experiments use the parameters of a Pioneer~3-AT, a small four-wheel skid-steer robot whose friction values were identified by Yu et al.~\cite{yu_dynamic_2009}. The absolute energies reported in Chapter~\ref{ch:results} therefore do not describe the faculty robot, although the comparison between methods depends mainly on the ratio of turn cost to straight cost (Section~\ref{sec:disc-model}).
+\placeholder{Repeat the experiments with the measured faculty robot and update every number that depends on it.}
+
+All tests were made in simulation. The retrofit electronics exist as behavioural models, and the robot has no position sensor yet, so the simulation takes the pose from Gazebo. These limits are reasonable for an MSc thesis, because they separate the planning question, which the thesis answers, from the hardware work, which needs access to the robot. The first limit to lift is the robot's parameters, followed by a position sensor and a test on real grass.
+
+\section{Thesis Outline}
+\label{sec:outline}
+
+The rest of the thesis is organised as follows.
+\begin{description}
+\item[Chapter Two] reviews coverage path planning, cell decomposition, graph search, the soft computing techniques used (GA, PSO, ant colony optimisation and fuzzy logic), and the related work on mower coverage and on the energy of skid-steer robots, and ends with the research gap.
+\item[Chapter Three] describes the faculty robot, the electronics added to make it autonomous, the kinematic and energy models of a skid-steer robot, and the simulation model.
+\item[Chapter Four] presents the proposed planning framework: the decomposition, the lanes, the transitions, the path cost, the exact choice of the cell variants, the choice of the decomposition direction, the GA and PSO orderings, and the fuzzy path tracker.
+\item[Chapter Five] gives the experimental setup, the results of the comparison with the baseline and of the simulation runs, and discusses them.
+\item[Chapter Six] concludes the thesis and suggests future work.
+\end{description}

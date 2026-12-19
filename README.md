@@ -53,6 +53,8 @@ The journal paper is in `paper/`, for *Biomimetic Intelligence and Robotics*. It
 
 Build the PDF from the workspace root with `latexmk -pdf paper/main.tex`. [`docs/paper.md`](docs/paper.md) describes the folders, the build and the references.
 
+The MSc thesis is drafted in `thesis/`. Build it with `latexmk -xelatex thesis/main.tex`; [`thesis/README.md`](thesis/README.md) describes it.
+
 ## Documentation
 
 More in [`docs/`](docs/README.md): [setup](docs/setup.md), [paper](docs/paper.md) and [simulation screenshots](docs/simulation.md).

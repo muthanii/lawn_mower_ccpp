@@ -64,3 +64,31 @@ jobs:
         with:
           name: paper
           path: paper/main.pdf
+
+  thesis:
+    name: Build thesis
+    runs-on: ubuntu-latest
+    # Same Ubuntu release as the dev container image
+    container: ubuntu:resolute
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install TeX Live and fonts
+        run: |
+          apt-get update
+          DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+            latexmk \
+            texlive-xetex \
+            texlive-latex-recommended \
+            texlive-latex-extra \
+            texlive-fonts-recommended \
+            texlive-science \
+            texlive-lang-arabic \
+            fonts-texgyre \
+            fonts-texgyre-math \
+            fonts-hosny-amiri
+      - name: Build
+        run: latexmk -xelatex thesis/main.tex
+      - uses: actions/upload-artifact@v7
+        with:
+          name: thesis
+          path: thesis/main.pdf

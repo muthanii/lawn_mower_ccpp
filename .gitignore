@@ -37,3 +37,18 @@ paper/main.pdf
 CLAUDE.md
 .vscode/browse.vc.db*
 .vscode/c_cpp_properties.json
+
+# Thesis build files
+thesis/**/*.aux
+thesis/**/*.bbl
+thesis/**/*.blg
+thesis/**/*.fdb_latexmk
+thesis/**/*.fls
+thesis/**/*.lof
+thesis/**/*.log
+thesis/**/*.lot
+thesis/**/*.out
+thesis/**/*.toc
+thesis/**/*.xdv
+thesis/**/*.synctex.gz
+thesis/main.pdf
