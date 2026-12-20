@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.13.0](https://github.com/muthanii/lawn_mower_ccpp/compare/v1.12.0...v1.13.0) (2026-12-20)
+
+
+### Features
+
+* **paper:** build v3 manuscript for Intelligent Service Robotics ([#53](https://github.com/muthanii/lawn_mower_ccpp/issues/53)) ([01f7232](https://github.com/muthanii/lawn_mower_ccpp/commit/01f7232dd243f9457650c55a5d8f4e5b529d2970))
+
 ## [1.12.0](https://github.com/muthanii/lawn_mower_ccpp/compare/v1.11.0...v1.12.0) (2026-12-03)
 
 
