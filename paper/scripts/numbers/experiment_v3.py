@@ -41,6 +41,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.a
 sys.path.insert(0, os.path.join(ROOT, 'src', 'lawn_mower_planning'))
 
 from lawn_mower_planning import analysis  # noqa: E402
+from lawn_mower_planning.energy_order import EnergyGaParams  # noqa: E402
 
 OURS = 'energy_ga_minlanes'
 XIE_SAME = 'xie2024_minlanes'
@@ -160,7 +161,13 @@ def speed(rows):
         secs.append(float(r['seconds']) * e / float(r['evaluations']))
     xie_secs = [float(r['seconds']) for r in rows if r['method'] == XIE_SAME]
     q = statistics.quantiles(evals, n=20) if len(evals) > 1 else [math.nan] * 19
+    # The first generation of our GA is EnergyGaParams.population random orders, each
+    # scored with its best variants, before any crossover or mutation.
+    first_gen = EnergyGaParams().population
     return {'runs': len(evals) + never, 'never': never,
+            'first_evaluation': sum(1 for e in evals if e == 1),
+            'first_generation': sum(1 for e in evals if e <= first_gen),
+            'population': first_gen,
             'median_evaluations': statistics.median(evals) if evals else math.nan,
             'p95_evaluations': q[18], 'max_evaluations': max(evals) if evals else math.nan,
             'median_seconds': statistics.median(secs) if secs else math.nan,
@@ -346,6 +353,15 @@ def _p(p):
     return analysis.fmt_p(p)
 
 
+def _p_rel(p):
+    # Macro form for running text: the whole relation, e.g. "$p<0.001$" or "$p=0.050$".
+    if math.isnan(p):
+        return '--'
+    if p < 0.001:
+        return '$p<0.001$'
+    return f'$p={p:.3f}$'
+
+
 def _fmt(value, metric):
     # Two decimals for coverage, so that a mean of 99.97 % is not printed as 100.0 %.
     if metric in ('coverage', 'hybrid_coverage'):
@@ -525,12 +541,18 @@ def macros(s):
         for m in METRICS:
             t = v['headline'][m]
             define(_name(view, 'head', m, 'pct'), pct(t['diff']))
-            define(_name(view, 'head', m, 'p'), _p(t['p']))
+            define(_name(view, 'head', m, 'p'), _p_rel(t['p']))
             define(_name(view, 'head', m, 'signed'), f'{100 * t["diff"]:+.2f}')
             define(_name(view, 'head', m, 'lower'), t['cases_lower'])
             define(_name(view, 'head', m, 'higher'), t['cases_higher'])
             define(_name(view, 'head', m, 'sig', 'lower'), t['cases_sig_lower'])
             define(_name(view, 'head', m, 'sig', 'higher'), t['cases_sig_higher'])
+            define(_name(view, 'head', m, 'sig', 'higher', 'text'),
+                   'none' if t['cases_sig_higher'] == 0 else
+                   f'{t["cases_sig_higher"]}')
+            define(_name(view, 'head', m, 'lower', 'text'),
+                   f'in every one of the {s["cases"]} cases' if t['cases_higher'] == 0 else
+                   f'in all but {t["cases_higher"]} of the {s["cases"]} cases')
             define(_name(view, 'head', m, 'worst', 'pct'), f'{100 * t["worst_diff"]:+.1f}')
             define(_name(view, 'ours', m), _fmt(v['means_ours'][m], m))
             define(_name(view, 'xie', 'same', m), _fmt(v['means_xie_same'][m], m))
@@ -539,7 +561,7 @@ def macros(s):
             lt = v['length_turns_vs_energy_same'][m]
             define(_name(view, 'lt', m, 'pct'), pct(lt['diff']))
             define(_name(view, 'lt', m, 'signed'), f'{100 * lt["diff"]:+.2f}')
-            define(_name(view, 'lt', m, 'p'), _p(lt['p']))
+            define(_name(view, 'lt', m, 'p'), _p_rel(lt['p']))
         for name, _, _ in BREAKDOWN:
             for m in ('energy', 'length', 'turns', 'connection_length'):
                 define(_name(view, 'break', name, m, 'pct'),
@@ -563,6 +585,12 @@ def macros(s):
     define('SpeedPNinetyFiveEvals', _int(sp['p95_evaluations']))
     define('SpeedNever', sp['never'])
     define('SpeedRuns', sp['runs'])
+    define('SpeedFirstEval', sp['first_evaluation'])
+    define('SpeedFirstGeneration', sp['first_generation'])
+    define('Population', sp['population'])
+    # Running-text phrases, so that a count of zero is not printed as "in 0 of 700 runs".
+    define('SpeedMatchText', f'matches it in every one of the {sp["runs"]} runs' if sp['never'] == 0
+           else f'fails to match it in {sp["never"]} of {sp["runs"]} runs')
     define('SpeedMedianSeconds', f'{sp["median_seconds"]:.2f}')
     define('SpeedMedianMs', f'{1000 * sp["median_seconds"]:.1f}')
     define('XieMedianSeconds', f'{sp["xie_median_seconds"]:.1f}')
@@ -573,7 +601,7 @@ def macros(s):
                 t = x['headline'][m]
                 define(_name('xie maps', view, m, 'pct'), pct(t['diff']))
                 define(_name('xie maps', view, m, 'signed'), f'{100 * t["diff"]:+.2f}')
-                define(_name('xie maps', view, m, 'p'), _p(t['p']))
+                define(_name('xie maps', view, m, 'p'), _p_rel(t['p']))
                 define(_name('xie maps', view, m, 'lower'), t['cases_lower'])
                 define(_name('xie maps', view, m, 'higher'), t['cases_higher'])
         x = s['xie_maps']['full']
@@ -606,6 +634,12 @@ def macros(s):
         if m in s.get('cells', {}):
             define('Cells' + tag + 'Min', s['cells'][m][0])
             define('Cells' + tag + 'Max', s['cells'][m][1])
+    c = s.get('cells', {})
+    if OURS in c and XIE in c:
+        rng = lambda v: f'{v[0]} to {v[1]} cells'
+        define('CellsText', f'{rng(c[OURS])} on both the fewest-lanes and the default direction'
+               if c[OURS] == c[XIE] else
+               f'{rng(c[OURS])} on the fewest-lanes direction and {rng(c[XIE])} on the default one')
     ex = s.get('example', {})
     for m, tag in ((XIE, 'Xie'), (XIE_SAME, 'XieSame'), (LT_SAME, 'Lt'), (OURS, 'Ours')):
         if m in ex:

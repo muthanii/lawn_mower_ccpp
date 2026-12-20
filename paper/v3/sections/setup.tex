@@ -8,7 +8,7 @@ The test set has ten lawns of 216 to 1280~m$^2$ with beds, trees, a shed, a pond
 The turns matter because most lawns are drawn with edges along the axes, where the default direction (lanes along $y$) is often already a good one.
 Turned, the same lawn needs the direction rule, and the cells, lanes and transitions all change.
 This gives \vCases\ test cases.
-On the fewest-lanes direction they have \vCellsMinLanesMin\ to \vCellsMinLanesMax\ cells, and on the default direction \vCellsDefaultMin\ to \vCellsDefaultMax.
+They have \vCellsText.
 The robot starts at a fixed pose on each lawn, turned with it.
 
 To test larger maps we also built lawns in the style of Xie et al.~\cite{xie_hybrid_2024}.
@@ -75,7 +75,7 @@ Sweep angle of a cell & The angle with the fewest turns, chosen before ordering 
 Every stochastic method evaluates exactly 20\,000 orders per run, counting all its stages.
 For our method this includes the energy runs that break ties in the direction rule; the baselines get the direction for free.
 Each method runs with seeds 0 to 9 on each case.
-On the \vOptCases\ cases with at most eight cells we also find the exact energy optimum by evaluating every order with its best variants.
+For every case with at most eight cells we also find the exact energy optimum by evaluating every order with its best variants; these are the \vOptCases\ cases with \vOptCellsMax\ cells, as no case has eight.
 
 Runs of two methods are paired by case and seed, and each pair gives a relative difference $d = 100\,(x_{\mathrm{ours}} / x_{\mathrm{other}} - 1)$ in percent.
 The seeds of one case are not independent, so the main test uses the mean $d$ of each case, with the case as the unit: a two-sided Wilcoxon signed-rank test~\cite{wilcoxon_individual_1945} over the \vCases\ case means.

@@ -3,7 +3,7 @@
 
 We compared exact cell variant selection with the HGACO method of Xie et al.~\cite{xie_hybrid_2024} on the same cells, lanes, transitions, evaluation budget and seeds.
 For each order of the cells, our planner chooses the sweep angle and the entry corner of every cell by DP over the true A* transition costs, where Xie et al.\ take the nearest corner one cell at a time.
-On \vCases\ test cases with the contour passes included, this used \vFullHeadEnergyPct\% less energy than Xie et al.\ with the same cells ($p = \vFullHeadEnergyP$), with fewer turns and a \vFullHeadConnectionLengthPct\% shorter connection distance at the same coverage.
+On \vCases\ test cases with the contour passes included, this used \vFullHeadEnergyPct\% less energy than Xie et al.\ with the same cells (\vFullHeadEnergyP), with fewer turns and a \vFullHeadConnectionLengthPct\% shorter connection distance at the same coverage.
 Most of the remaining gain over the original method comes from choosing the decomposition direction with the fewest lanes, the rule of Huang~\cite{huang_optimal_2001}, which helps both methods.
 The cost itself matters less: with exact variants, a cost of length plus turns comes within \vFullLtEnergyPct\% of planning by energy.
 

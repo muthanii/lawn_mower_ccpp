@@ -1644,11 +1644,14 @@
  "seeds": 10,
  "speed": {
   "budget": 20000,
+  "first_evaluation": 112,
+  "first_generation": 569,
   "max_evaluations": 590,
   "median_evaluations": 6.0,
   "median_seconds": 0.0013968072872999641,
   "never": 0,
   "p95_evaluations": 241.2,
+  "population": 50,
   "runs": 700,
   "xie_median_seconds": 3.8322795340000084
  },
@@ -1837,11 +1840,14 @@
      },
      "speed": {
       "budget": 20000,
+      "first_evaluation": 0,
+      "first_generation": 11,
       "max_evaluations": 1517,
       "median_evaluations": 255.5,
       "median_seconds": 0.06946145165246959,
       "never": 0,
       "p95_evaluations": 1202.9,
+      "population": 50,
       "runs": 50,
       "xie_median_seconds": 3.981500798999832
      }
@@ -1892,11 +1898,14 @@
      },
      "speed": {
       "budget": 20000,
+      "first_evaluation": 0,
+      "first_generation": 3,
       "max_evaluations": 2317,
       "median_evaluations": 262.0,
       "median_seconds": 0.11945347991360483,
       "never": 0,
       "p95_evaluations": 1906.15,
+      "population": 50,
       "runs": 50,
       "xie_median_seconds": 6.689844970999729
      }
@@ -1947,11 +1956,14 @@
      },
      "speed": {
       "budget": 20000,
+      "first_evaluation": 0,
+      "first_generation": 0,
       "max_evaluations": 4834,
       "median_evaluations": 666.5,
       "median_seconds": 0.35037150358778596,
       "never": 0,
       "p95_evaluations": 2688.0,
+      "population": 50,
       "runs": 50,
       "xie_median_seconds": 9.769033255000068
      }
@@ -2002,11 +2014,14 @@
      },
      "speed": {
       "budget": 20000,
+      "first_evaluation": 0,
+      "first_generation": 0,
       "max_evaluations": 4405,
       "median_evaluations": 957.0,
       "median_seconds": 0.5453816865443124,
       "never": 0,
       "p95_evaluations": 3303.15,
+      "population": 50,
       "runs": 50,
       "xie_median_seconds": 9.952122263000092
      }
@@ -2046,11 +2061,14 @@
    },
    "speed": {
     "budget": 20000,
+    "first_evaluation": 0,
+    "first_generation": 14,
     "max_evaluations": 4834,
     "median_evaluations": 453.5,
     "median_seconds": 0.20669259690909103,
     "never": 0,
     "p95_evaluations": 2395.85,
+    "population": 50,
     "runs": 200,
     "xie_median_seconds": 9.033969143999911
    }
@@ -2239,11 +2257,14 @@
      },
      "speed": {
       "budget": 20000,
+      "first_evaluation": 0,
+      "first_generation": 11,
       "max_evaluations": 1517,
       "median_evaluations": 255.5,
       "median_seconds": 0.06946145165246959,
       "never": 0,
       "p95_evaluations": 1202.9,
+      "population": 50,
       "runs": 50,
       "xie_median_seconds": 3.981500798999832
      }
@@ -2294,11 +2315,14 @@
      },
      "speed": {
       "budget": 20000,
+      "first_evaluation": 0,
+      "first_generation": 3,
       "max_evaluations": 2317,
       "median_evaluations": 262.0,
       "median_seconds": 0.11945347991360483,
       "never": 0,
       "p95_evaluations": 1906.15,
+      "population": 50,
       "runs": 50,
       "xie_median_seconds": 6.689844970999729
      }
@@ -2349,11 +2373,14 @@
      },
      "speed": {
       "budget": 20000,
+      "first_evaluation": 0,
+      "first_generation": 0,
       "max_evaluations": 4834,
       "median_evaluations": 666.5,
       "median_seconds": 0.35037150358778596,
       "never": 0,
       "p95_evaluations": 2688.0,
+      "population": 50,
       "runs": 50,
       "xie_median_seconds": 9.769033255000068
      }
@@ -2404,11 +2431,14 @@
      },
      "speed": {
       "budget": 20000,
+      "first_evaluation": 0,
+      "first_generation": 0,
       "max_evaluations": 4405,
       "median_evaluations": 957.0,
       "median_seconds": 0.5453816865443124,
       "never": 0,
       "p95_evaluations": 3303.15,
+      "population": 50,
       "runs": 50,
       "xie_median_seconds": 9.952122263000092
      }
@@ -2448,11 +2478,14 @@
    },
    "speed": {
     "budget": 20000,
+    "first_evaluation": 0,
+    "first_generation": 14,
     "max_evaluations": 4834,
     "median_evaluations": 453.5,
     "median_seconds": 0.20669259690909103,
     "never": 0,
     "p95_evaluations": 2395.85,
+    "population": 50,
     "runs": 200,
     "xie_median_seconds": 9.033969143999911
    }

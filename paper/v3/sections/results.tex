@@ -6,18 +6,18 @@
 
 Table~\ref{tab:headline} compares our method with Xie et al.\ on the same cells and the same fewest-lanes direction, on the full path with the contour passes.
 It gives the four measures of Xie et al.\ first.
-Coverage is the same for both methods (\vFullOursCoverage\% against \vFullXieSameCoverage\%, $p = \vFullHeadCoverageP$), because both mow the same lanes and the same passes; the methods differ only in how they join them.
+Coverage is the same for both methods (\vFullOursCoverage\% against \vFullXieSameCoverage\%, \vFullHeadCoverageP), because both mow the same lanes and the same passes; the methods differ only in how they join them.
 Ours repeats less ground (overlap \vFullOursOverlap\% against \vFullXieSameOverlap\%), makes fewer turns (\vFullOursTurns\ against \vFullXieSameTurns) and drives a shorter connection distance (\vFullOursConnectionLength~m against \vFullXieSameConnectionLength~m, \vFullHeadConnectionLengthPct\% shorter).
 The exception is the base lawn \texttt{random\_3}, where ours is significantly longer and has more overlap and a longer connection distance, though its energy is not significantly higher.
-On energy ours is lower by \vFullHeadEnergyPct\% on average ($p = \vFullHeadEnergyP$): lower in \vFullHeadEnergyLower\ of the \vCases\ cases and higher in \vFullHeadEnergyHigher.
-Pooled over the rotations of each base lawn, ours uses significantly less energy on \vFullHeadEnergySigLower\ of the ten base lawns and significantly more on \vFullHeadEnergySigHigher.
+On energy ours is lower by \vFullHeadEnergyPct\% on average (\vFullHeadEnergyP): lower in \vFullHeadEnergyLower\ of the \vCases\ cases and higher in \vFullHeadEnergyHigher.
+Pooled over the rotations of each base lawn, ours uses significantly less energy on \vFullHeadEnergySigLower\ of the ten base lawns and significantly more on \vFullHeadEnergySigHigherText.
 In the case where ours does worst, its energy differs from that of Xie et al.\ by \vFullHeadEnergyWorstPct\%.
 Ours also takes longer to plan: \vFullOursSeconds~s against \vFullXieSameSeconds~s per run on average.
 
 \input{../tables/v3-headline}
 
 On the lanes alone (Table~\ref{tab:lanes}) the gaps are larger, because the passes add the same cutting to both methods.
-There ours uses \vLanesHeadEnergyPct\% less energy than Xie et al.\ with the same cells ($p = \vLanesHeadEnergyP$) and less in all but \vLanesHeadEnergyHigher\ of the \vCases\ cases, with \vLanesHeadTurnsPct\% fewer turns and a \vLanesHeadConnectionLengthPct\% shorter connection distance.
+There ours uses \vLanesHeadEnergyPct\% less energy than Xie et al.\ with the same cells (\vLanesHeadEnergyP) and less \vLanesHeadEnergyLowerText, with \vLanesHeadTurnsPct\% fewer turns and a \vLanesHeadConnectionLengthPct\% shorter connection distance.
 
 \input{../tables/v3-lanes}
 
@@ -33,7 +33,7 @@ Planning by energy instead of length and turns, with our GA in place of the HGAC
 
 \input{../tables/v3-breakdown}
 
-The objective step is the direct comparison of ours with the exact-variant search with length and turns: ours uses \vFullLtEnergyPct\% less energy ($p = \vFullLtEnergyP$) and has a \vFullLtConnectionLengthPct\% longer connection distance.
+The objective step is the direct comparison of ours with the exact-variant search with length and turns: ours uses \vFullLtEnergyPct\% less energy (\vFullLtEnergyP) and has a \vFullLtConnectionLengthPct\% longer connection distance.
 For the skid-steer robot here, a cost of length plus turns with exact variants is therefore almost as good as energy.
 The exact choice of variants matters more than the choice of cost.
 
@@ -56,9 +56,11 @@ The two exact plans cost almost the same.
 \subsection{Exact optimum and search effort}
 \label{sec:results-optimum}
 
-On the \vOptCases\ cases with at most \vOptCellsMax\ cells we know the exact energy optimum.
+On the \vOptCases\ cases small enough to search in full, each with \vOptCellsMax\ cells, we know the exact energy optimum.
 Our GA reaches it in \vOptAtOptimum\ of \vOptRuns\ runs; the mean gap is \vOptMeanGap\% and the largest \vOptMaxGap\%.
-To match the final energy of Xie et al.\ with the same cells, our GA needs a median of \vSpeedMedianEvals\ evaluations of the 20\,000 (95th percentile \vSpeedPNinetyFiveEvals), and it fails to match it in \vSpeedNever\ of \vSpeedRuns\ runs.
+To match the final energy of Xie et al.\ with the same cells, our GA needs a median of \vSpeedMedianEvals\ evaluations of the 20\,000 (95th percentile \vSpeedPNinetyFiveEvals), and it \vSpeedMatchText.
+So few are needed because every order is scored with its best variants over the true transitions: the first generation is \vPopulation\ random orders, and the best of them already matches that energy in \vSpeedFirstGeneration\ of the \vSpeedRuns\ runs, the very first random order in \vSpeedFirstEval.
+Most of the gap to Xie et al.\ is therefore closed by the variant choice, as in Table~\ref{tab:breakdown}, and the GA search only improves on it.
 In time that is a median of \vSpeedMedianMs~ms, against \vXieMedianSeconds~s for a full run of Xie et al.\ (median over the runs, wall-clock time on a shared four-core machine).
 
 \subsection{Larger maps in the style of Xie et al.}
@@ -66,7 +68,7 @@ In time that is a median of \vSpeedMedianMs~ms, against \vXieMedianSeconds~s for
 
 Table~\ref{tab:xie-maps} repeats the head-to-head on \vXieMapsLawns\ lawns with the sizes and obstacle counts of maps 1--4 of Xie et al.\ (their Table~5), from 20$\times$25~m to 40$\times$60~m, with \vXieMapsMinCells\ to \vXieMapsMaxCells\ cells.
 Their maps are not published, so the obstacles are rectangles at random positions, with five layouts per map. Xie et al.\ size a grid cell to the working width of the mower, which is 0.5~m here, so map~1, 40$\times$50 cells, becomes 20$\times$25~m.
-On the full path ours uses \vXieMapsFullEnergyPct\% less energy than Xie et al.\ with the same cells ($p = \vXieMapsFullEnergyP$), and less on all \vXieMapsFullEnergyLower\ lawns; on the lanes alone the saving is \vXieMapsLanesEnergyPct\%.
+On the full path ours uses \vXieMapsFullEnergyPct\% less energy than Xie et al.\ with the same cells (\vXieMapsFullEnergyP), and less on all \vXieMapsFullEnergyLower\ lawns; on the lanes alone the saving is \vXieMapsLanesEnergyPct\%.
 The connection distance is \vXieMapsFullConnectionLengthPct\% shorter and the overlap \vXieMapsFullOverlapPct\% lower, at the same coverage.
 Ours takes \vXieMapsFullSecondsPct\% longer to plan.
 

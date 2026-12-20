@@ -33,7 +33,7 @@ def main():
         os.makedirs(os.path.join(OUT, sub))
     main_tex = rewrite(open(os.path.join(V3, 'main.tex')).read())
     open(os.path.join(OUT, 'main.tex'), 'w').write(main_tex)
-    for name in ('sn-jnl.cls', 'sn-basic.bst'):
+    for name in ('sn-jnl.cls', 'sn-mathphys-num.bst'):
         shutil.copy(os.path.join(V3, name), OUT)
     used_text = main_tex
     for name in sorted(os.listdir(os.path.join(V3, 'sections'))):
