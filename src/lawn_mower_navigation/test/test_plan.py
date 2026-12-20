@@ -4,11 +4,15 @@ import pytest
 from shapely.geometry import LineString
 
 from lawn_mower_navigation.lawns import DEMO, find_lawn
+from lawn_mower_planning.direction import choose_fewest_lanes
 from lawn_mower_planning.experiment import CHOSEN_DIRECTION, METHODS
 from lawn_mower_navigation.plan import (default_clearance, plan_mission, plan_segments,
                                         segments_coverage, turning_radius)
 from lawn_mower_planning.footprint import heading
 from lawn_mower_planning.maps import shared_lawns
+from lawn_mower_planning.path_cost import PathCost
+from lawn_mower_planning.problem import RIGHT_ANGLE
+from lawn_mower_robot.energy import SkidSteerEnergyModel
 
 BUDGET = 300  # evaluated orders; the demo lawn has few cells
 
@@ -82,6 +86,19 @@ def test_every_method_plans_the_demo_lawn(robot, method):
     mission = plan_mission(DEMO, robot, method, budget=budget, pattern='lanes')
     assert mission.method == method and mission.segments
     assert mission.planned_coverage['coverage'] > 50
+
+
+@pytest.mark.parametrize('method', ['energy_ga_minlanes', 'xie2024_minlanes'])
+def test_minlanes_methods_plan_on_the_fewest_lanes_direction(robot, method):
+    lawn = find_lawn('two_beds')
+    mission = plan_mission(lawn, robot, method, budget=BUDGET, pattern='lanes')
+    path_cost = PathCost(SkidSteerEnergyModel.from_config(robot), robot.limits.max_linear_speed,
+                         robot.limits.max_angular_speed)
+    fewest = choose_fewest_lanes(lawn.area, robot.mower.cutting_width, path_cost, lawn.start,
+                                 clearance=mission.clearance)
+    # On two_beds the fewest lanes run across the default direction.
+    assert fewest.lane_angle != pytest.approx(RIGHT_ANGLE)
+    assert mission.problem.lane_angle == pytest.approx(fewest.lane_angle)
 
 
 def test_a_budget_below_the_direction_choice_is_refused(robot):

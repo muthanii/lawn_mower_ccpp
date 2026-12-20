@@ -28,7 +28,7 @@ INCLUDE = [
     'paper/data/gazebo-v3',
     'paper/results/experiment-v3.json', 'paper/results/numbers-v3.tex',
     'paper/results/numbers-gazebo.tex', 'paper/results/numbers-terrain.tex',
-    'paper/results/numbers-model.tex',
+    'paper/results/numbers-model.tex', 'paper/results/model.json',  # input of model_v3.py
     'paper/tables',
 ]
 SKIP_PARTS = {'__pycache__', '.pytest_cache', 'build', 'install', 'log'}

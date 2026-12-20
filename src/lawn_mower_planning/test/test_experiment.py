@@ -134,3 +134,11 @@ def test_command_line(tmp_path, capsys):
         assert len(list(csv.DictReader(f))) == 2
     with pytest.raises(SystemExit):
         main(['--maps', 'moon'])
+
+
+def test_appending_to_a_csv_with_other_columns_is_refused(tmp_path):
+    out = tmp_path / 'old.csv'
+    out.write_text(','.join(COLUMNS[:-1]) + '\n')  # written before the history column
+    with pytest.raises(ValueError, match='other columns'):
+        run([lawn_by_name('two_beds')], ['xie2024'], [0], Settings(50), PathCost(), 'none',
+            0.5, out=str(out), log=lambda s: None)

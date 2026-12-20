@@ -21,8 +21,8 @@ are reported apart. The headline is
 energy_ga_minlanes against xie2024_minlanes: the same cells, lanes,
 transitions, budget and seeds, with only the ordering and the per-cell
 variant choice different. Tests are as in v2 (analysis.py): paired relative
-differences, a two-sided Wilcoxon signed-rank test over the case means, and
-Holm over the cases for the per-case tests.
+differences and a two-sided Wilcoxon signed-rank test over the case means. The
+base lawns are only counted (per_base_lawn says why).
 
 The macros file defines one \\newcommand per number used in the text, so that
 no number in the .tex files is typed by hand. Percentages are printed with
@@ -35,7 +35,6 @@ import math
 import os
 import statistics
 import sys
-import numpy as np
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 sys.path.insert(0, os.path.join(ROOT, 'src', 'lawn_mower_planning'))
@@ -92,22 +91,28 @@ def base_lawn(name):
 
 
 def per_base_lawn(rows, a, b, metric):
-    """{base lawn: Test} over the pairs (case, seed) of all its cases, Holm over the base lawns.
+    """{base lawn: [mean relative difference of each of its cases] (%)}.
 
-    With 70 cases and 10 seeds a per-case test cannot pass a Holm correction
-    (the smallest two-sided p of 10 pairs is 0.002), so each base lawn pools its
-    rotations (or layouts): 7 cases x 10 seeds = 70 pairs.
+    The seeds of one case are not independent, so the case is the unit here as
+    in the main test, and a base lawn has only its 7 rotations (or 5 layouts).
+    That is too few for a per-lawn test: the smallest two-sided p of the exact
+    Wilcoxon test over n pairs is 2 / 2**n (0.016 for 7), above the 0.05 / 10 that
+    the Holm correction over ten lawns needs first. So the base lawns are only
+    counted, by the mean of their case means.
     """
     groups = {}
+    for name, t in analysis.per_lawn(rows, a, b, metric).items():
+        groups.setdefault(base_lawn(name), []).append(t.mean_diff)
+    return groups
+
+
+def base_lawn_min_p(rows):
+    """Smallest two-sided p an exact Wilcoxon test over one base lawn's cases could give."""
+    sizes = {}
     for name in analysis.lawns(rows):
-        groups.setdefault(base_lawn(name), []).append(name)
-    names = list(groups)
-    tests = [analysis.wilcoxon(np.concatenate(
-        [analysis.relative_differences(rows, a, b, metric, c) for c in groups[g]]))
-        for g in names]
-    adjusted = analysis.holm([t.p for t in tests])
-    return {g: analysis.Test(t.n, t.mean_diff, adj, t.r)
-            for g, t, adj in zip(names, tests, adjusted)}
+        sizes[base_lawn(name)] = sizes.get(base_lawn(name), 0) + 1
+    return {'cases': min(sizes.values()), 'lawns': len(sizes),
+            'min_p': 2 / 2 ** min(sizes.values()), 'holm_first': analysis.ALPHA / len(sizes)}
 
 
 def test(rows, a, b, metric):
@@ -115,12 +120,12 @@ def test(rows, a, b, metric):
     per = analysis.per_lawn(rows, a, b, metric)
     lower = sum(1 for v in per.values() if v.mean_diff < -1e-9)
     higher = sum(1 for v in per.values() if v.mean_diff > 1e-9)
-    base = per_base_lawn(rows, a, b, metric)
-    sig_lower = sum(1 for v in base.values() if v.mean_diff < 0 and v.p < analysis.ALPHA)
-    sig_higher = sum(1 for v in base.values() if v.mean_diff > 0 and v.p < analysis.ALPHA)
+    base = {g: statistics.mean(v) for g, v in per_base_lawn(rows, a, b, metric).items()}
     return {'diff': t.mean_diff / 100, 'saving': -t.mean_diff / 100, 'p': t.p, 'r': t.r,
             'n': t.n, 'cases_lower': lower, 'cases_higher': higher,
-            'cases_sig_lower': sig_lower, 'cases_sig_higher': sig_higher,
+            'lawns_lower': sum(1 for v in base.values() if v < -1e-9),
+            'lawns_higher': sum(1 for v in base.values() if v > 1e-9),
+            'base_lawns': {g: v / 100 for g, v in sorted(base.items())},
             'worst_case': max(per, key=lambda k: per[k].mean_diff),
             'worst_diff': max(v.mean_diff for v in per.values()) / 100,
             'best_diff': min(v.mean_diff for v in per.values()) / 100}
@@ -144,9 +149,12 @@ def evaluations_to_reach(row, target):
 
 
 def speed(rows):
-    """Evaluations and seconds our GA needs to match Xie et al.'s final energy, same direction."""
+    """Evaluations our GA needs to match Xie et al.'s final energy, same direction.
+
+    The history logs the evaluation of each improvement, not its time, so the
+    effort is counted in evaluations only."""
     xie = {(r['map'], r['seed']): float(r['energy']) for r in rows if r['method'] == XIE_SAME}
-    evals, secs, never = [], [], 0
+    evals, never = [], 0
     for r in rows:
         if r['method'] != OURS:
             continue
@@ -158,8 +166,6 @@ def speed(rows):
             never += 1
             continue
         evals.append(e)
-        secs.append(float(r['seconds']) * e / float(r['evaluations']))
-    xie_secs = [float(r['seconds']) for r in rows if r['method'] == XIE_SAME]
     q = statistics.quantiles(evals, n=20) if len(evals) > 1 else [math.nan] * 19
     # The first generation of our GA is EnergyGaParams.population random orders, each
     # scored with its best variants, before any crossover or mutation.
@@ -170,8 +176,6 @@ def speed(rows):
             'population': first_gen,
             'median_evaluations': statistics.median(evals) if evals else math.nan,
             'p95_evaluations': q[18], 'max_evaluations': max(evals) if evals else math.nan,
-            'median_seconds': statistics.median(secs) if secs else math.nan,
-            'xie_median_seconds': statistics.median(xie_secs) if xie_secs else math.nan,
             'budget': int(rows[0]['budget'])}
 
 
@@ -327,6 +331,7 @@ def summary(rows, opt_rows=None):
         'full': view(full),
         'energy_parts': energy_parts(cases),
         'directions': directions(cases),
+        'base_lawn_test': base_lawn_min_p(cases),
         # the search optimises the lanes, so time-to-quality is on the lanes
         'speed': speed(cases),
         'cells': {m: [min(int(r['cells']) for r in cases if r['method'] == m),
@@ -385,14 +390,14 @@ def headline_table(robot, s, name):
              r'measures first, in their order. Means over all runs; $\Delta$: mean over the '
              r'cases of the paired relative difference; $p$: two-sided Wilcoxon signed-rank test '
              r'over the case means; $r$: rank-biserial effect size; cases: cases where '
-             r'ours is lower or higher; sig.: base lawns where ours is lower or higher with the cases of the lawn '
-             r'pooled (Holm-corrected $p<0.05$)}',
+             r'ours is lower or higher; lawns: base lawns where ours is lower or higher on '
+             r'average over their cases}',
              r'\label{' + label + '}',
              r'\footnotesize',
              r'\setlength{\tabcolsep}{3pt}',
              r'\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}} l r r r r r r r @{}}',
              r'\toprule',
-             r'Measure & Ours & Xie & $\Delta$ (\%) & $p$ & $r$ & Cases & Sig. \\',
+             r'Measure & Ours & Xie & $\Delta$ (\%) & $p$ & $r$ & Cases & Lawns \\',
              r'\midrule']
     for m in METRICS:
         t = v['headline'][m]
@@ -400,7 +405,7 @@ def headline_table(robot, s, name):
                      f'{_fmt(v["means_xie_same"][m], m)} & {analysis._signed(100 * t["diff"])} & '
                      f'{_p(t["p"])} & {analysis._r_tex(t["r"])} & '
                      f'{t["cases_lower"]}/{t["cases_higher"]} & '
-                     f'{t["cases_sig_lower"]}/{t["cases_sig_higher"]} \\\\')
+                     f'{t["lawns_lower"]}/{t["lawns_higher"]} \\\\')
         if m == XIE_MEASURES[-1]:
             lines.append(r'\midrule')
     lines += [r'\bottomrule', r'\end{tabular*}', r'\end{table*}']
@@ -545,11 +550,14 @@ def macros(s):
             define(_name(view, 'head', m, 'signed'), f'{100 * t["diff"]:+.2f}')
             define(_name(view, 'head', m, 'lower'), t['cases_lower'])
             define(_name(view, 'head', m, 'higher'), t['cases_higher'])
-            define(_name(view, 'head', m, 'sig', 'lower'), t['cases_sig_lower'])
-            define(_name(view, 'head', m, 'sig', 'higher'), t['cases_sig_higher'])
-            define(_name(view, 'head', m, 'sig', 'higher', 'text'),
-                   'none' if t['cases_sig_higher'] == 0 else
-                   f'{t["cases_sig_higher"]}')
+            define(_name(view, 'head', m, 'lawns', 'lower'), t['lawns_lower'])
+            define(_name(view, 'head', m, 'lawns', 'higher'), t['lawns_higher'])
+            n = s['base_lawn_test']['lawns']
+            define(_name(view, 'head', m, 'lawns', 'lower', 'text'),
+                   f'every one of the {n}' if t['lawns_lower'] == n else
+                   f'{t["lawns_lower"]} of the {n}')
+            define(_name(view, 'head', m, 'lawns', 'higher', 'text'),
+                   'none' if t['lawns_higher'] == 0 else f'{t["lawns_higher"]}')
             define(_name(view, 'head', m, 'lower', 'text'),
                    f'in every one of the {s["cases"]} cases' if t['cases_higher'] == 0 else
                    f'in all but {t["cases_higher"]} of the {s["cases"]} cases')
@@ -591,9 +599,10 @@ def macros(s):
     # Running-text phrases, so that a count of zero is not printed as "in 0 of 700 runs".
     define('SpeedMatchText', f'matches it in every one of the {sp["runs"]} runs' if sp['never'] == 0
            else f'fails to match it in {sp["never"]} of {sp["runs"]} runs')
-    define('SpeedMedianSeconds', f'{sp["median_seconds"]:.2f}')
-    define('SpeedMedianMs', f'{1000 * sp["median_seconds"]:.1f}')
-    define('XieMedianSeconds', f'{sp["xie_median_seconds"]:.1f}')
+    b = s['base_lawn_test']
+    define('BaseLawnCases', b['cases'])
+    define('BaseLawnMinP', f'{b["min_p"]:.3f}')
+    define('BaseLawnHolmFirst', f'{b["holm_first"]:.3f}')
     if 'xie_maps' in s:
         for view in ('full', 'lanes'):
             x = s['xie_maps'][view]
@@ -616,7 +625,6 @@ def macros(s):
             define(_name(m, 'speed', 'max', 'evals'), _int(v['speed']['max_evaluations']))
             define(_name(m, 'speed', 'never'), v['speed']['never'])
             define(_name(m, 'speed', 'runs'), v['speed']['runs'])
-            define(_name(m, 'speed', 'median', 'seconds'), f'{v["speed"]["median_seconds"]:.2f}')
             define(_name(m, 'seconds', 'ours'), f'{v["seconds"][OURS]:.1f}')
             define(_name(m, 'seconds', 'xie'), f'{v["seconds"][XIE_SAME]:.1f}')
             define(_name(m, 'cells', 'max'), v['cells_max'])

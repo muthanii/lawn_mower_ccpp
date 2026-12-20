@@ -222,6 +222,12 @@ def run(lawns, methods, seeds, settings, path_cost, robot, width, out=None, log=
     writer = None
     if out is not None:
         new = not os.path.exists(out) or os.path.getsize(out) == 0
+        if not new:
+            with open(out, newline='', encoding='utf-8') as old:
+                header = next(csv.reader(old), [])
+            if header != COLUMNS:
+                raise ValueError(f'{out} has other columns than this version writes '
+                                 f'({", ".join(header)}); write to a new file instead')
         f = open(out, 'a', newline='', encoding='utf-8')
         writer = csv.DictWriter(f, COLUMNS, extrasaction='ignore', lineterminator='\n')
         if new:

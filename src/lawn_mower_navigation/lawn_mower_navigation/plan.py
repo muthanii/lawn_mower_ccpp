@@ -22,9 +22,9 @@ from shapely.geometry import LineString
 from shapely.ops import unary_union
 
 from lawn_mower_planning.contour import order_passes, side_ring_passes, turn_ring_passes
-from lawn_mower_planning.direction import choose_direction
-from lawn_mower_planning.experiment import (CHOSEN_DIRECTION, METHODS, SWEEP_ANGLES_DEG,
-                                            Settings)
+from lawn_mower_planning.direction import choose_direction, choose_fewest_lanes
+from lawn_mower_planning.experiment import (CHOSEN_DIRECTION, METHODS, MIN_LANES,
+                                            SWEEP_ANGLES_DEG, Settings)
 from lawn_mower_planning.footprint import BodyCheck, Footprint, body_area, heading
 from lawn_mower_planning.path_cost import PathCost, clean
 from lawn_mower_planning.problem import RIGHT_ANGLE, build_problem
@@ -194,12 +194,15 @@ def plan_mission(lawn, robot, method=DEFAULT_METHOD, seed=0, cruise_speed=None, 
     angles = tuple(math.radians(a) for a in sweep_angles_deg)
 
     t0 = time.perf_counter()
-    if method in CHOSEN_DIRECTION:
+    if method in CHOSEN_DIRECTION or method in MIN_LANES:
+        # The same direction rules and budget accounting as the experiment runner.
         screen = replace(settings.ga, evaluations=settings.screen_evaluations)
-        choice = choose_direction(lawn.area, width, path_cost, lawn.start, angles,
-                                  clearance=clearance, limit=settings.directions, screen=screen)
+        choose, pays = ((choose_direction, CHOSEN_DIRECTION[method]) if method in CHOSEN_DIRECTION
+                        else (choose_fewest_lanes, MIN_LANES[method]))
+        choice = choose(lawn.area, width, path_cost, lawn.start, angles,
+                        clearance=clearance, limit=settings.directions, screen=screen)
         problem = choice.problem
-        spent = choice.evaluations if CHOSEN_DIRECTION[method] else 0
+        spent = choice.evaluations if pays else 0
         if spent >= settings.budget:
             raise ValueError(f'the direction choice of {method} uses the whole budget '
                              f'({spent} of {settings.budget} evaluations); use a larger budget')

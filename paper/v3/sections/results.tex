@@ -8,9 +8,9 @@ Table~\ref{tab:headline} compares our method with Xie et al.\ on the same cells 
 It gives the four measures of Xie et al.\ first.
 Coverage is the same for both methods (\vFullOursCoverage\% against \vFullXieSameCoverage\%, \vFullHeadCoverageP), because both mow the same lanes and the same passes; the methods differ only in how they join them.
 Ours repeats less ground (overlap \vFullOursOverlap\% against \vFullXieSameOverlap\%), makes fewer turns (\vFullOursTurns\ against \vFullXieSameTurns) and drives a shorter connection distance (\vFullOursConnectionLength~m against \vFullXieSameConnectionLength~m, \vFullHeadConnectionLengthPct\% shorter).
-The exception is the base lawn \texttt{random\_3}, where ours is significantly longer and has more overlap and a longer connection distance, though its energy is not significantly higher.
+The exception is the base lawn \texttt{random\_3}, where ours is longer on average and has more overlap and a longer connection distance, though it still uses less energy.
 On energy ours is lower by \vFullHeadEnergyPct\% on average (\vFullHeadEnergyP): lower in \vFullHeadEnergyLower\ of the \vCases\ cases and higher in \vFullHeadEnergyHigher.
-Pooled over the rotations of each base lawn, ours uses significantly less energy on \vFullHeadEnergySigLower\ of the ten base lawns and significantly more on \vFullHeadEnergySigHigherText.
+Averaged over the rotations of each base lawn, ours uses less energy on \vFullHeadEnergyLawnsLowerText\ base lawns and more on \vFullHeadEnergyLawnsHigherText.
 In the case where ours does worst, its energy differs from that of Xie et al.\ by \vFullHeadEnergyWorstPct\%.
 Ours also takes longer to plan: \vFullOursSeconds~s against \vFullXieSameSeconds~s per run on average.
 
@@ -61,7 +61,7 @@ Our GA reaches it in \vOptAtOptimum\ of \vOptRuns\ runs; the mean gap is \vOptMe
 To match the final energy of Xie et al.\ with the same cells, our GA needs a median of \vSpeedMedianEvals\ evaluations of the 20\,000 (95th percentile \vSpeedPNinetyFiveEvals), and it \vSpeedMatchText.
 So few are needed because every order is scored with its best variants over the true transitions: the first generation is \vPopulation\ random orders, and the best of them already matches that energy in \vSpeedFirstGeneration\ of the \vSpeedRuns\ runs, the very first random order in \vSpeedFirstEval.
 Most of the gap to Xie et al.\ is therefore closed by the variant choice, as in Table~\ref{tab:breakdown}, and the GA search only improves on it.
-In time that is a median of \vSpeedMedianMs~ms, against \vXieMedianSeconds~s for a full run of Xie et al.\ (median over the runs, wall-clock time on a shared four-core machine).
+The runs log the evaluation of each improvement but not its time, so we give this effort in evaluations only.
 
 \subsection{Larger maps in the style of Xie et al.}
 \label{sec:results-xie-maps}
@@ -69,12 +69,11 @@ In time that is a median of \vSpeedMedianMs~ms, against \vXieMedianSeconds~s for
 Table~\ref{tab:xie-maps} repeats the head-to-head on \vXieMapsLawns\ lawns with the sizes and obstacle counts of maps 1--4 of Xie et al.\ (their Table~5), from 20$\times$25~m to 40$\times$60~m, with \vXieMapsMinCells\ to \vXieMapsMaxCells\ cells.
 Their maps are not published, so the obstacles are rectangles at random positions, with five layouts per map. Xie et al.\ size a grid cell to the working width of the mower, which is 0.5~m here, so map~1, 40$\times$50 cells, becomes 20$\times$25~m.
 On the full path ours uses \vXieMapsFullEnergyPct\% less energy than Xie et al.\ with the same cells (\vXieMapsFullEnergyP), and less on all \vXieMapsFullEnergyLower\ lawns; on the lanes alone the saving is \vXieMapsLanesEnergyPct\%.
-The connection distance is \vXieMapsFullConnectionLengthPct\% shorter and the overlap \vXieMapsFullOverlapPct\% lower, at the same coverage.
+The connection distance is \vXieMapsFullConnectionLengthPct\% shorter and the overlap \vXieMapsFullOverlapPct\% lower; the coverage is the same to two decimals, though slightly higher for ours on \vXieMapsFullCoverageHigher\ of the \vXieMapsLawns\ lawns.
 Ours takes \vXieMapsFullSecondsPct\% longer to plan.
 
 The search effort grows with the size of the lawn but stays far below the budget.
 The median number of evaluations our GA needs to match the final energy of Xie et al.\ rises from \vXieMapOneSpeedMedianEvals\ on map~1 to \vXieMapFourSpeedMedianEvals\ on map~4, and the largest on any run is \vXieMapThreeSpeedMaxEvals\ of the 20\,000; it never fails to match.
-On the largest map that is a median of \vXieMapFourSpeedMedianSeconds~s, against \vXieMapFourSecondsXie~s for a full run of Xie et al.
 
 \input{../tables/v3-xie-maps}
 

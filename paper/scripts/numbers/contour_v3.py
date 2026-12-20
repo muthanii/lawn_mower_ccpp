@@ -41,7 +41,9 @@ from lawn_mower_planning.contour import trimmed_ring_passes
 from lawn_mower_planning.direction import candidate_lane_angles
 from lawn_mower_planning.footprint import heading
 from lawn_mower_planning.maps import rotated_lawns, shared_lawns, xie_style_lawns
-from lawn_mower_planning.path_cost import PathCost
+from lawn_mower_planning.path_cost import (MIN_SEGMENT, TURN_TOLERANCE, PathCost,
+                                           heading_change)
+from lawn_mower_planning.path_cost import heading as segment_heading
 from lawn_mower_planning.problem import build_problem
 from lawn_mower_planning.roadmap import Roadmap
 from lawn_mower_robot.robot_config import load_robot_config, resolve_robot_config
@@ -120,6 +122,47 @@ def drive(pieces, start, roadmap):
     return (points if len(points) > 1 else []), blade, links
 
 
+def straight_runs(points, blade):
+    """The driven segments merged into the straight runs the robot does not stop on.
+
+    The robot stops only where it turns (a heading change above TURN_TOLERANCE,
+    the rule PathCost counts turns by), so a straight that the ring sampling cut
+    into short pieces is one run and pays one start from rest. Returns one list
+    of (length, blade) per run.
+    """
+    runs, last = [], None
+    for p, q, on in zip(points, points[1:], blade):
+        d = math.dist(p, q)
+        if d <= MIN_SEGMENT:
+            continue
+        h = segment_heading(p, q)
+        if runs and heading_change(last, h) <= TURN_TOLERANCE:
+            runs[-1].append((d, on))
+        else:
+            runs.append([(d, on)])
+        last = h
+    return runs
+
+
+def run_energy(runs, model, speed):
+    """Straight-driving energy of the runs: total, mowing part, blade-off part.
+
+    Each run pays one start from rest, booked to the blade state it starts in;
+    the steady part of each segment is booked to its own blade state.
+    """
+    start = model.straight(0.0, speed).electrical
+    total = mow = off = 0.0
+    for run in runs:
+        total += model.straight(sum(d for d, _ in run), speed).electrical
+        for k, (d, on) in enumerate(run):
+            e = model.straight(d, speed).electrical - (0.0 if k == 0 else start)
+            if on:
+                mow += e
+            else:
+                off += e
+    return total, mow, off
+
+
 def coverage(segments, lawn, width):
     strips = [LineString([p, q]).buffer(width / 2, cap_style='flat')
               for p, q in segments if p != q]
@@ -156,21 +199,27 @@ def do_lawn(args):
         free = lawn.area.buffer(-width / 2, join_style='mitre')
         uncut = lawn.area.difference(swath(lanes, width))
         pieces = trimmed_ring_passes(free, uncut, width)
-        key = (end, tuple((len(q), q[0]) for q, _ in pieces))
+        key = (end, width, tuple((tuple(map(tuple, q)), tuple(on)) for q, on in pieces))
         if key not in passes:
             passes[key] = drive(pieces, end, roadmap(free))
         extra, blade, _ = passes[key]
         links = sum(math.dist(p, q) for p, q, on in zip(extra, extra[1:], blade) if not on)
         last = heading(lanes[-2], lanes[-1])
-        cost = path_cost(extra, last) if len(extra) > 1 else {'length': 0.0, 'turns': 0.0,
-                                                               'energy': 0.0}
-        m, v = path_cost.energy_model, path_cost.speed
-        straight = [(math.dist(p, q), on) for p, q, on in zip(extra, extra[1:], blade)]
-        mow_length = sum(d for d, on in straight if on)
-        mow_energy = sum(m.straight(d, v).electrical for d, on in straight if on and d > 0)
-        off_energy = sum(m.straight(d, v).electrical for d, on in straight if not on and d > 0)
+        m, v, w = path_cost.energy_model, path_cost.speed, path_cost.turn_rate
+        runs = straight_runs(extra, blade)
+        straight_energy, mow_energy, off_energy = run_energy(runs, m, v)
+        if len(extra) > 1:
+            lengths, turns = path_cost.segments(extra, last)
+            cost = {'length': sum(lengths), 'turns': float(len(turns)),
+                    'energy': straight_energy + sum(m.turn(a, w).electrical for a in turns)}
+        else:
+            cost = {'length': 0.0, 'turns': 0.0, 'energy': 0.0}
+        mow_length = sum(d for run in runs for d, on in run if on)
         lane_lengths, _ = path_cost.segments(lanes, start_heading)
         lane_straight = sum(m.straight(d, v).electrical for d in lane_lengths)
+        # The lanes keep the experiment's energy, which starts every segment from rest
+        # (also at the few lane vertices without a turn), so that the split adds up
+        # to the row's energy.
         mowed = [(tuple(p), tuple(q)) for p, q in zip(lanes, lanes[1:])]
         mowed += [(tuple(p), tuple(q)) for p, q, on in zip(extra, extra[1:], blade) if on]
         cov = coverage(mowed, lawn.area, width)

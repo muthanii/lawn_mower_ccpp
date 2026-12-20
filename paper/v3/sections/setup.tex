@@ -81,7 +81,7 @@ Runs of two methods are paired by case and seed, and each pair gives a relative 
 The seeds of one case are not independent, so the main test uses the mean $d$ of each case, with the case as the unit: a two-sided Wilcoxon signed-rank test~\cite{wilcoxon_individual_1945} over the \vCases\ case means.
 As effect size we give the matched-pairs rank-biserial correlation $r$~\cite{kerby_simple_2014}, which is $-1$ when ours is lower in every case.
 We also count the cases where ours is lower or higher.
-For each of the ten base lawns, a Wilcoxon test over the pairs of its seven cases tests whether ours is lower or higher there, with the Holm correction~\cite{holmSimpleSequentiallyRejective1979} over the ten lawns.
+For each of the ten base lawns we also count whether ours is lower or higher on average over its \vBaseLawnCases\ cases. We do not test each base lawn: over \vBaseLawnCases\ case means the smallest two-sided $p$ of the Wilcoxon test is \vBaseLawnMinP, above the \vBaseLawnHolmFirst\ that the Holm correction~\cite{holmSimpleSequentiallyRejective1979} over ten lawns needs.
 
 \subsection{Metrics}
 \label{sec:setup-metrics}

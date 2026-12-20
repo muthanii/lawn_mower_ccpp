@@ -60,7 +60,10 @@ def main():
     for cmd in (['pdflatex', '-interaction=nonstopmode', 'main'], ['bibtex', 'main'],
                 ['pdflatex', '-interaction=nonstopmode', 'main'],
                 ['pdflatex', '-interaction=nonstopmode', 'main']):
-        subprocess.run(cmd, cwd=OUT, stdout=subprocess.DEVNULL, check=False)
+        done = subprocess.run(cmd, cwd=OUT, stdout=subprocess.DEVNULL)
+        if done.returncode != 0:
+            sys.exit(f'the packed source did not build: {" ".join(cmd)} '
+                     f'exited with {done.returncode} (see {OUT})')
     if not os.path.exists(os.path.join(OUT, 'main.pdf')):
         sys.exit('the packed source did not build')
     keep = ('.tex', '.cls', '.bst', '.bib', '.pdf', '.bbl')

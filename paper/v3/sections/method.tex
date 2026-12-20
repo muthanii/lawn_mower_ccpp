@@ -93,6 +93,7 @@ Lanes stop half a cutting width inside the free area, so they leave a band of gr
 After the search, the planner adds one pass along each boundary of the free area: one for the lawn edge and one for each obstacle.
 A pass mows only where the lanes left grass uncut; a stretch of the ring is mowed when more than 5\% of its swath is uncut, and the longest stretch that needs nothing is left out.
 Shorter covered stretches between mowed ones are driven with the blade off.
+A ring is followed in short pieces to judge where to mow, but the robot stops only where it turns, so a straight run along the ring is priced as one straight segment.
 The passes are visited nearest first from the end of the lanes and linked by the same A* paths.
 They are added to every plan in the same way and are not part of any search objective.
 
