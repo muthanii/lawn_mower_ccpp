@@ -8,7 +8,15 @@ give 6 to 15 BCD cells (test/test_maps.py checks this).
 The hand-made lawns cover the common shapes: rectangles with beds, an L, an
 irregular boundary, round trees. The random lawns add seeded variety: the
 same seed always gives the same lawn.
+
+rotated_lawns turns every lawn (and its start pose) by a set of angles, so
+that the default lane direction is not always the worse one. xie_style_lawns
+are larger random lawns that follow the map generator settings of Xie et al.
+(2024, Table 5): a rectangle of grid cells one cutting width wide, with
+rectangular obstacles.
 """
+
+import math
 
 from dataclasses import dataclass
 
@@ -104,6 +112,61 @@ RANDOM_SEEDS = (1, 2, 3)
 def shared_lawns():
     """All shared lawns, in a fixed order."""
     return hand_made() + [random_lawn(s) for s in RANDOM_SEEDS]
+
+
+ROTATIONS = (0.0, 17.0, 35.0, 62.0, 90.0, 115.0, 148.0)  # deg, v3 experiment
+
+
+def rotate_lawn(lawn, angle):
+    """The lawn and its start pose turned by angle [deg] about the origin, named name_rANGLE."""
+    area = affinity.rotate(lawn.area, angle, origin=(0, 0))
+    x, y, heading = lawn.start
+    p = affinity.rotate(Point(x, y), angle, origin=(0, 0))
+    return Lawn(f'{lawn.name}_r{angle:g}', area, (p.x, p.y, heading + math.radians(angle)),
+                f'{lawn.note}, turned {angle:g} deg'.lstrip(', '))
+
+
+def rotated_lawns(lawns, angles=ROTATIONS):
+    """Every lawn at every angle, lawn by lawn."""
+    return [rotate_lawn(lawn, a) for lawn in lawns for a in angles]
+
+
+# Xie et al. (2024) Table 5, maps 1 to 4: grid size (cells) and obstacle count.
+XIE_MAPS = (((40, 50), 5), ((50, 80), 7), ((70, 100), 10), ((80, 120), 11))
+XIE_SEED = 2024
+
+
+def xie_style_lawn(index, width=DEFAULT_WIDTH, seed=XIE_SEED):
+    """Xie-style map index (1 to 4): a grid of one-cutting-width cells with rectangular obstacles.
+
+    Obstacle sides are 2 to 8 grid cells, on the grid, at least 2 m apart and
+    2 m from the boundary, drawn from a fixed seed. Xie et al. give only the
+    map size and the obstacle count, so the positions are ours.
+    """
+    (cols, rows), count = XIE_MAPS[index - 1]
+    w, h = cols * width, rows * width
+    rng = np.random.default_rng(seed + index)
+    shapes = []
+    tries = 0
+    while len(shapes) < count:
+        tries += 1
+        if tries > 10000:
+            raise ValueError(f'cannot place {count} obstacles on Xie-style map {index}')
+        a, b = rng.integers(2, 9, 2) * width
+        x = rng.integers(0, cols) * width
+        y = rng.integers(0, rows) * width
+        shape = box(x, y, x + a, y + b)
+        if shape.bounds[0] < 2 or shape.bounds[1] < 2 or shape.bounds[2] > w - 2 \
+                or shape.bounds[3] > h - 2:
+            continue
+        if all(shape.distance(s) >= 2 for s in shapes):
+            shapes.append(shape)
+    return Lawn(f'xie_map{index}', _cut(box(0, 0, w, h), *shapes),
+                note=f'Xie-style {cols}x{rows} grid, {count} rectangular obstacles')
+
+
+def xie_style_lawns():
+    return [xie_style_lawn(i) for i in range(1, len(XIE_MAPS) + 1)]
 
 
 def lawn_by_name(name):

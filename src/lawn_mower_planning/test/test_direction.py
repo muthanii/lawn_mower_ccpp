@@ -86,3 +86,50 @@ def test_every_candidate_direction_gives_sound_cells(lawn):
         cells = boustrophedon_cells(free)
         assert all(monotone(c) and not c.interiors for c in cells), math.degrees(angle)
         assert sum(c.area for c in cells) == pytest.approx(free.area)
+
+
+def test_lane_count_matches_the_built_problem():
+    from lawn_mower_planning.direction import lane_count
+    from lawn_mower_planning.lanes import lane_segments
+    lawn = box(0, 0, 20, 8).difference(box(8, 3, 10, 5))
+    for angle in (RIGHT_ANGLE, 0.0):
+        problem = build_problem(lawn, DEFAULT_WIDTH, lane_angle=angle)
+        assert lane_count(lawn, DEFAULT_WIDTH, angle) == sum(
+            len(lane_segments(c, DEFAULT_WIDTH)) for c in problem.cells)
+    # Lanes along the long side of a wide lawn are fewer.
+    assert lane_count(lawn, DEFAULT_WIDTH, 0.0) < lane_count(lawn, DEFAULT_WIDTH, RIGHT_ANGLE)
+
+
+def test_fewest_lanes_needs_no_evaluations_without_a_tie(energy_cost):
+    from lawn_mower_planning.direction import choose_fewest_lanes
+    lawn = box(0, 0, 20, 8).difference(box(8, 3, 10, 5))
+    choice = choose_fewest_lanes(lawn, DEFAULT_WIDTH, energy_cost, start=(1, 1, 0), screen=SCREEN)
+    assert choice.lane_angle == 0.0 and choice.problem.lane_angle == 0.0
+    assert choice.evaluations == 0
+    counts = dict(choice.lanes)
+    assert counts[0.0] < counts[RIGHT_ANGLE]
+    turned = affinity.rotate(lawn, 25, origin=(0, 0))
+    choice = choose_fewest_lanes(turned, DEFAULT_WIDTH, energy_cost, screen=SCREEN)
+    assert choice.lane_angle == pytest.approx(math.radians(25), abs=1e-5)
+
+
+def test_a_lane_tie_is_broken_by_energy(energy_cost):
+    from lawn_mower_planning.direction import choose_fewest_lanes
+    square = box(0, 0, 10, 10).difference(box(4, 4, 6, 6))  # same lanes both ways
+    choice = choose_fewest_lanes(square, DEFAULT_WIDTH, energy_cost, start=(1, 1, 0),
+                                 screen=SCREEN)
+    counts = dict(choice.lanes)
+    assert counts[0.0] == counts[RIGHT_ANGLE]
+    assert choice.evaluations == 2 * SCREEN.evaluations
+    by_angle = dict(choice.scores)
+    assert by_angle[choice.lane_angle] == min(by_angle.values())
+
+
+@pytest.mark.parametrize('lawn', shared_lawns(), ids=lambda lawn: lawn.name)
+def test_fewest_lanes_and_energy_choose_the_same_heading(lawn, energy_cost):
+    """The 20 Dec check: on the shared lawns the energy choice is the fewest-lanes heading."""
+    from lawn_mower_planning.direction import choose_fewest_lanes
+    angles = tuple(math.radians(a) for a in (0.0, 45.0, 90.0, 135.0))
+    energy = choose_direction(lawn.area, DEFAULT_WIDTH, energy_cost, lawn.start, angles)
+    lanes = choose_fewest_lanes(lawn.area, DEFAULT_WIDTH, energy_cost, lawn.start, angles)
+    assert lanes.lane_angle == pytest.approx(energy.lane_angle, abs=1e-6)
