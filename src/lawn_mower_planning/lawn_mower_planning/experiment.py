@@ -114,8 +114,9 @@ METHODS = {
     'xie2024_minlanes': _xie2024,         # v3 baseline: Xie et al. on the fewest-lanes direction
     'energy_ga_minlanes': _energy_ga,     # v3 method: the GA on the fewest-lanes direction
     'length_turns_minlanes': _xie_length_turns,  # v3 breakdown: exact variants, length + turns
+    'energy_optimal_minlanes': _energy_optimal,  # v3 exact reference on the fewest-lanes direction
 }
-DETERMINISTIC = {'energy_optimal'}  # run once per lawn, not once per seed
+DETERMINISTIC = {'energy_optimal', 'energy_optimal_minlanes'}  # run once per lawn, not once per seed
 # Methods that plan on the energy-chosen decomposition direction. The value
 # says whether the method pays for the choice from its own budget: ours does,
 # and the ablation gets the direction for free on top of its full budget.
@@ -123,7 +124,7 @@ CHOSEN_DIRECTION = {'energy_direction_ga': True, 'xie2024_direction': False}
 # Methods that plan on the fewest-lanes direction, with the same meaning of the
 # value. Counting lanes costs no evaluations; only a tie is scored by energy.
 MIN_LANES = {'energy_ga_minlanes': True, 'xie2024_minlanes': False,
-             'length_turns_minlanes': False}
+             'length_turns_minlanes': False, 'energy_optimal_minlanes': False}
 
 COLUMNS = ['map', 'cells', 'method', 'seed', 'budget', 'robot', 'width', 'sweep_angles',
            'lane_angle', 'cost', 'length',
@@ -300,6 +301,8 @@ def main(argv=None):
                              '0 is the lawn itself')
     parser.add_argument('--xie-maps', action='store_true',
                         help='also run the four Xie-style lawns (maps.xie_style_lawns), unturned')
+    parser.add_argument('--xie-layouts', type=int, default=1,
+                        help='random obstacle layouts per Xie-style map (default 1)')
     parser.add_argument('--out', default='results.csv', help='CSV file (rows are appended)')
     args = parser.parse_args(argv)
 
@@ -307,7 +310,7 @@ def main(argv=None):
     cfg = load_robot_config(resolve_robot_config(args.robot))
     lawns = rotated_lawns(shared_lawns(), args.rotations) if args.rotations else shared_lawns()
     if args.xie_maps:
-        lawns += xie_style_lawns()
+        lawns += xie_style_lawns(args.xie_layouts)
     if args.maps:
         unknown = set(args.maps) - {lawn.name for lawn in lawns}
         if unknown:

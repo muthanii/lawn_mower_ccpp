@@ -136,16 +136,22 @@ XIE_MAPS = (((40, 50), 5), ((50, 80), 7), ((70, 100), 10), ((80, 120), 11))
 XIE_SEED = 2024
 
 
-def xie_style_lawn(index, width=DEFAULT_WIDTH, seed=XIE_SEED):
+XIE_LAYOUT_STEP = 100     # seed offset between random layouts of one map
+
+
+def xie_style_lawn(index, width=DEFAULT_WIDTH, seed=XIE_SEED, layout=0):
     """Xie-style map index (1 to 4): a grid of one-cutting-width cells with rectangular obstacles.
 
-    Obstacle sides are 2 to 8 grid cells, on the grid, at least 2 m apart and
-    2 m from the boundary, drawn from a fixed seed. Xie et al. give only the
-    map size and the obstacle count, so the positions are ours.
+    Xie et al. size their grid cells by the mower's working width, so map 1
+    (40 x 50 cells) is 20 m x 25 m at a 0.5 m width. Obstacle sides are 2 to 8
+    grid cells, on the grid, at least 2 m apart and 2 m from the boundary,
+    drawn from a fixed seed. Xie et al. give only the map size and the obstacle
+    count, so the positions are ours; layout picks one of several random
+    layouts (layout 0 is named xie_map<index>, layout k xie_map<index>_l<k>).
     """
     (cols, rows), count = XIE_MAPS[index - 1]
     w, h = cols * width, rows * width
-    rng = np.random.default_rng(seed + index)
+    rng = np.random.default_rng(seed + index + XIE_LAYOUT_STEP * layout)
     shapes = []
     tries = 0
     while len(shapes) < count:
@@ -161,12 +167,15 @@ def xie_style_lawn(index, width=DEFAULT_WIDTH, seed=XIE_SEED):
             continue
         if all(shape.distance(s) >= 2 for s in shapes):
             shapes.append(shape)
-    return Lawn(f'xie_map{index}', _cut(box(0, 0, w, h), *shapes),
-                note=f'Xie-style {cols}x{rows} grid, {count} rectangular obstacles')
+    name = f'xie_map{index}' if layout == 0 else f'xie_map{index}_l{layout}'
+    return Lawn(name, _cut(box(0, 0, w, h), *shapes),
+                note=f'Xie-style {cols}x{rows} grid, {count} rectangular obstacles, layout {layout}')
 
 
-def xie_style_lawns():
-    return [xie_style_lawn(i) for i in range(1, len(XIE_MAPS) + 1)]
+def xie_style_lawns(layouts=1):
+    """The four Xie-style maps, each in `layouts` random obstacle layouts."""
+    return [xie_style_lawn(i, layout=k) for i in range(1, len(XIE_MAPS) + 1)
+            for k in range(layouts)]
 
 
 def lawn_by_name(name):

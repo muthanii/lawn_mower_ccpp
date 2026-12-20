@@ -1,0 +1,15 @@
+\section{Conclusion}
+\label{sec:conclusion}
+
+We compared exact cell variant selection with the HGACO method of Xie et al.~\cite{xie_hybrid_2024} on the same cells, lanes, transitions, evaluation budget and seeds.
+For each order of the cells, our planner chooses the sweep angle and the entry corner of every cell by DP over the true A* transition costs, where Xie et al.\ take the nearest corner one cell at a time.
+On \vCases\ test cases with the contour passes included, this used \vFullHeadEnergyPct\% less energy than Xie et al.\ with the same cells ($p = \vFullHeadEnergyP$), with fewer turns and a \vFullHeadConnectionLengthPct\% shorter connection distance at the same coverage.
+Most of the remaining gain over the original method comes from choosing the decomposition direction with the fewest lanes, the rule of Huang~\cite{huang_optimal_2001}, which helps both methods.
+The cost itself matters less: with exact variants, a cost of length plus turns comes within \vFullLtEnergyPct\% of planning by energy.
+
+Two practical rules follow for anyone who builds a cell-based coverage planner.
+First, fix the decomposition direction to the one with the fewest lanes before any search.
+Second, choose the variant of each cell exactly for each candidate order, rather than by the nearest corner; the DP costs $O(nK^2)$ per order and is cheap next to the search over orders.
+
+The study is limited to simulation with a Pioneer~3-AT model and a Gazebo pose without localisation error.
+Next steps are a headland-first layout that mows the boundary ring before the lanes, measured parameters for the laboratory mower, and field trials.

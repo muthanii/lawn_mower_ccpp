@@ -1,0 +1,42 @@
+[
+  {
+    "lawn": "two_beds",
+    "robot": "pioneer3at",
+    "method": "energy_ga",
+    "pattern": "lanes",
+    "seed": 0,
+    "samples": 22342,
+    "cross_track_mean_m": 0.005562243100588939,
+    "cross_track_p95_m": 0.032021866678570585,
+    "cross_track_max_m": 0.08794244000000084,
+    "worst5_near_vertex_pct": 91.23434704830053,
+    "all_near_vertex_pct": 26.9671470772536,
+    "evaluator_tracking_mean_m": 0.0055,
+    "coverage_pct": 83.1227,
+    "overlap_pct": 13.705,
+    "planned_coverage_pct": 83.52891437305455,
+    "planned_length_m": 423.9300879032188,
+    "driven_m": 428.6396,
+    "duration_s": 1540.98
+  },
+  {
+    "lawn": "three_beds",
+    "robot": "pioneer3at",
+    "method": "energy_ga",
+    "pattern": "lanes",
+    "seed": 0,
+    "samples": 41322,
+    "cross_track_mean_m": 0.003997589401114753,
+    "cross_track_p95_m": 0.022734114466666257,
+    "cross_track_max_m": 0.09137395673359981,
+    "worst5_near_vertex_pct": 91.29172714078373,
+    "all_near_vertex_pct": 22.704612555055416,
+    "evaluator_tracking_mean_m": 0.0039,
+    "coverage_pct": 86.136,
+    "overlap_pct": 11.017,
+    "planned_coverage_pct": 86.19030656226496,
+    "planned_length_m": 795.0821638363592,
+    "driven_m": 802.4006,
+    "duration_s": 2803.8
+  }
+]

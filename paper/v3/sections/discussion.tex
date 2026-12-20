@@ -1,0 +1,48 @@
+\section{Discussion}
+\label{sec:discussion}
+
+\subsection{The limits named by Xie et al.}
+\label{sec:discussion-limits}
+
+Xie et al.\ name two limits of their method~\cite{xie_hybrid_2024}.
+The first is speed: two population-based searches with many iterations may be too slow in practice.
+In our runs, the exact variant choice lets a plain GA match the final energy of their method after a median of \vSpeedMedianEvals\ of the 20\,000 evaluations on the rotated lawns (Section~\ref{sec:results-optimum}).
+On the largest Xie-style map the median is \vXieMapFourSpeedMedianEvals\ evaluations.
+The DP costs $O(nK^2)$ per order, which grows linearly with the number of cells, so the search stays practical on the map sizes of their Table~5.
+
+The second limit is that their planner ignores the size and the dynamics of the robot, so that its path is ``only a reference''.
+Our planner keeps the centre of the robot half a cutting width from every edge, scores every path by the energy of a skid-steer model with friction values identified by Yu et al.~\cite{yu_dynamic_2009}, and was driven in Gazebo through ROS~2 with a 95th-percentile cross-track error of at most \vGzWorstPNinetyFiveCm~cm.
+The pose in Gazebo is the simulator's ground truth, so this error leaves out localisation, and a field robot will track worse.
+
+Xie et al.\ also show that optimising the start and end points of the sub-regions shortens the connection distance (their Table~6).
+Their optimisation is greedy: each next cell is entered at the corner nearest to the exit of the last one.
+Our breakdown isolates exactly this step, and the exact choice cuts the connection distance by a further \vFullBreakVariantsConnectionLengthPct\% on the same cells and direction (Table~\ref{tab:breakdown}).
+
+\subsection{Coverage}
+\label{sec:discussion-coverage}
+
+Xie et al.\ report 100\% coverage on grid maps with rectangular obstacles and about 80\% (79.5 to 83.5\%) on maps with irregular obstacles, which they enlarge to their bounding rectangles~\cite{xie_hybrid_2024}.
+We do not reach 100\%.
+With the contour passes our coverage ranges from \vFullCovMinOurs\% to \vFullCovMaxOurs\% over all runs, and on the lanes alone from \vLanesCovMinOurs\% to \vLanesCovMaxOurs\%.
+The two sets of numbers measure different things: theirs count grid cells on their maps, ours measures the swath against the true outline of the lawn, so corners that a body of finite size cannot reach count as missed.
+Coverage is the same for both methods on the same cells, so it does not decide the comparison.
+
+The passes also add overlap.
+The lanes stop half a cutting width from the edge, so the first ring re-cuts part of each stretch it mows.
+A headland-first layout, with the ring driven first and the lanes one cutting width inside it, would remove most of this overlap; we leave it for future work.
+
+\subsection{Where Xie et al.\ do as well or better}
+\label{sec:discussion-losses}
+
+Our method is not better on every case.
+On the full path, Xie et al.\ with the same cells use less energy on \vFullHeadEnergyHigher\ of the \vCases\ cases, by up to \vFullHeadEnergyWorstPct\%.
+On the base lawn \texttt{random\_3} our paths are longer and repeat more ground, although their energy is not significantly higher.
+Our planning time per run is also longer, by \vFullHeadSecondsPct\% on average, because the DP scores all $K$ variants of every cell for every order.
+
+\subsection{Limits of this study}
+\label{sec:discussion-study-limits}
+
+All results come from simulation, on lawns we drew or generated, with one robot model.
+The maps of Xie et al.\ are not published, so our Xie-style maps match only their sizes and obstacle counts.
+Our HGACO is a re-implementation on shared cells, not their code, and Table~\ref{tab:xie-interpretation} lists where we had to read their text.
+Planning times come from a shared cloud machine and are only comparable between methods within one run.

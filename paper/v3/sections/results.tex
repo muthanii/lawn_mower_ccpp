@@ -1,0 +1,113 @@
+\section{Results}
+\label{sec:results}
+
+\subsection{Same cells: ours against Xie et al.}
+\label{sec:results-headline}
+
+Table~\ref{tab:headline} compares our method with Xie et al.\ on the same cells and the same fewest-lanes direction, on the full path with the contour passes.
+It gives the four measures of Xie et al.\ first.
+Coverage is the same for both methods (\vFullOursCoverage\% against \vFullXieSameCoverage\%, $p = \vFullHeadCoverageP$), because both mow the same lanes and the same passes; the methods differ only in how they join them.
+Ours repeats less ground (overlap \vFullOursOverlap\% against \vFullXieSameOverlap\%), makes fewer turns (\vFullOursTurns\ against \vFullXieSameTurns) and drives a shorter connection distance (\vFullOursConnectionLength~m against \vFullXieSameConnectionLength~m, \vFullHeadConnectionLengthPct\% shorter).
+The exception is the base lawn \texttt{random\_3}, where ours is significantly longer and has more overlap and a longer connection distance, though its energy is not significantly higher.
+On energy ours is lower by \vFullHeadEnergyPct\% on average ($p = \vFullHeadEnergyP$): lower in \vFullHeadEnergyLower\ of the \vCases\ cases and higher in \vFullHeadEnergyHigher.
+Pooled over the rotations of each base lawn, ours uses significantly less energy on \vFullHeadEnergySigLower\ of the ten base lawns and significantly more on \vFullHeadEnergySigHigher.
+In the case where ours does worst, its energy differs from that of Xie et al.\ by \vFullHeadEnergyWorstPct\%.
+Ours also takes longer to plan: \vFullOursSeconds~s against \vFullXieSameSeconds~s per run on average.
+
+\input{../tables/v3-headline}
+
+On the lanes alone (Table~\ref{tab:lanes}) the gaps are larger, because the passes add the same cutting to both methods.
+There ours uses \vLanesHeadEnergyPct\% less energy than Xie et al.\ with the same cells ($p = \vLanesHeadEnergyP$) and less in all but \vLanesHeadEnergyHigher\ of the \vCases\ cases, with \vLanesHeadTurnsPct\% fewer turns and a \vLanesHeadConnectionLengthPct\% shorter connection distance.
+
+\input{../tables/v3-lanes}
+
+\subsection{Where the gain comes from}
+\label{sec:results-breakdown}
+
+Table~\ref{tab:breakdown} splits the gain over Xie et al.\ on the default direction into three steps.
+Giving Xie et al.\ the fewest-lanes direction removes \vFullBreakDirectionTurnsPct\% of the turns of the full path and \vFullBreakDirectionEnergyPct\% of its energy, although the path gets \vFullBreakDirectionLengthPct\% longer and the overlap rises from \vFullXieOverlap\% to \vFullXieSameOverlap\%.
+This step is the rule of Huang~\cite{huang_optimal_2001}, not a contribution of this paper, and it helps Xie et al.\ as much as it helps us.
+Replacing the centre-point tour and the nearest-corner rule by exact variants over the true transitions, with the same HGACO search and a length-and-turns cost, cuts the connection distance by \vFullBreakVariantsConnectionLengthPct\% and the energy by a further \vFullBreakVariantsEnergyPct\%.
+This is the step that the paper adds.
+Planning by energy instead of length and turns, with our GA in place of the HGACO, lowers the energy by only \vFullBreakObjectiveEnergyPct\% more.
+
+\input{../tables/v3-breakdown}
+
+The objective step is the direct comparison of ours with the exact-variant search with length and turns: ours uses \vFullLtEnergyPct\% less energy ($p = \vFullLtEnergyP$) and has a \vFullLtConnectionLengthPct\% longer connection distance.
+For the skid-steer robot here, a cost of length plus turns with exact variants is therefore almost as good as energy.
+The exact choice of variants matters more than the choice of cost.
+
+\subsection{Nearest corner against exact variants on one lawn}
+\label{sec:results-example}
+
+Fig.~\ref{fig:example} shows the four plans on \texttt{three\_beds} with seed 0.
+With the nearest-corner rule, Xie et al.\ need \vExXieEnergy~kJ and \vExXieTurns\ turns on the default direction, and \vExXieSameEnergy~kJ and \vExXieSameTurns\ turns on the fewest-lanes direction.
+The fewest-lanes direction removes turns, but the greedy corners leave long transitions: \vExXieSameConnectionLength~m of connection distance, against \vExXieConnectionLength~m on the default direction.
+With exact variants the connection distance falls to \vExLtConnectionLength~m with length and turns and \vExOursConnectionLength~m with energy, at \vExLtEnergy~kJ and \vExOursEnergy~kJ.
+The two exact plans cost almost the same.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{v3-example}
+\caption{Plans on the lawn \texttt{three\_beds} with seed 0, lanes only. (a) Xie et al.\ on the default direction. (b) Xie et al.\ on the fewest-lanes direction. (c) Exact variants with length and turns as the cost. (d) Ours. Solid lines are the lanes, dashed lines the start link and the transitions between cells, hatched areas the obstacles, the rectangle outlines the cells and the band outside them the lawn margin; numbers in circles give the visiting order and the triangle marks the robot start. Drawn with matplotlib 3.11.2}
+\label{fig:example}
+\end{figure*}
+
+\subsection{Exact optimum and search effort}
+\label{sec:results-optimum}
+
+On the \vOptCases\ cases with at most \vOptCellsMax\ cells we know the exact energy optimum.
+Our GA reaches it in \vOptAtOptimum\ of \vOptRuns\ runs; the mean gap is \vOptMeanGap\% and the largest \vOptMaxGap\%.
+To match the final energy of Xie et al.\ with the same cells, our GA needs a median of \vSpeedMedianEvals\ evaluations of the 20\,000 (95th percentile \vSpeedPNinetyFiveEvals), and it fails to match it in \vSpeedNever\ of \vSpeedRuns\ runs.
+In time that is a median of \vSpeedMedianMs~ms, against \vXieMedianSeconds~s for a full run of Xie et al.\ (median over the runs, wall-clock time on a shared four-core machine).
+
+\subsection{Larger maps in the style of Xie et al.}
+\label{sec:results-xie-maps}
+
+Table~\ref{tab:xie-maps} repeats the head-to-head on \vXieMapsLawns\ lawns with the sizes and obstacle counts of maps 1--4 of Xie et al.\ (their Table~5), from 20$\times$25~m to 40$\times$60~m, with \vXieMapsMinCells\ to \vXieMapsMaxCells\ cells.
+Their maps are not published, so the obstacles are rectangles at random positions, with five layouts per map. Xie et al.\ size a grid cell to the working width of the mower, which is 0.5~m here, so map~1, 40$\times$50 cells, becomes 20$\times$25~m.
+On the full path ours uses \vXieMapsFullEnergyPct\% less energy than Xie et al.\ with the same cells ($p = \vXieMapsFullEnergyP$), and less on all \vXieMapsFullEnergyLower\ lawns; on the lanes alone the saving is \vXieMapsLanesEnergyPct\%.
+The connection distance is \vXieMapsFullConnectionLengthPct\% shorter and the overlap \vXieMapsFullOverlapPct\% lower, at the same coverage.
+Ours takes \vXieMapsFullSecondsPct\% longer to plan.
+
+The search effort grows with the size of the lawn but stays far below the budget.
+The median number of evaluations our GA needs to match the final energy of Xie et al.\ rises from \vXieMapOneSpeedMedianEvals\ on map~1 to \vXieMapFourSpeedMedianEvals\ on map~4, and the largest on any run is \vXieMapThreeSpeedMaxEvals\ of the 20\,000; it never fails to match.
+On the largest map that is a median of \vXieMapFourSpeedMedianSeconds~s, against \vXieMapFourSecondsXie~s for a full run of Xie et al.
+
+\input{../tables/v3-xie-maps}
+
+\subsection{Energy of the contour passes}
+\label{sec:results-passes}
+
+The contour passes add \vPartsOursExtraPct\% to the energy of our lanes, and \vPartsXieSameExtraPct\% to those of Xie et al.\ (Table~\ref{tab:energy-parts}).
+For our plans, cutting along the passes takes \vPartsOursContourMowEnergyShare\% of the total energy, the turns between their stretches \vPartsOursContourTurnEnergyShare\%, and the blade-off moves to and between them \vPartsOursContourOffEnergyShare\%.
+For Xie et al.\ the passes take \vPartsXieSamePasses~kJ against \vPartsOursPasses~kJ for ours, so they add about the same energy to both methods.
+This is why the relative gain on the full path is smaller than on the lanes alone.
+
+\input{../tables/v3-energy-parts}
+
+\subsection{Sensitivity to the terrain}
+\label{sec:results-terrain}
+
+Planning by energy needs the rolling resistance and the lateral friction of the ground, which a mower operator rarely knows.
+We therefore planned each base lawn for each of \vTerrainCount\ terrains (three rolling resistance and three lateral friction values) and evaluated every plan on every terrain.
+A plan with length plus a fixed turn weight of \vTerrainBestWeight~m per turn is at most \vTerrainLtRegret\% worse on average than the plan made for the true terrain, and at most \vTerrainLtRegretMax\% on any single lawn and terrain.
+Any turn weight from 0.5 to 8~m stays within \vTerrainLtRegretAll\% on average.
+A plan made for the middle terrain loses at most \vTerrainMidRegret\% on the others.
+The planner does not need to know the ground well.
+
+\subsection{Tracking in simulation}
+\label{sec:results-gazebo}
+
+We drove the energy plans of \texttt{two\_beds} and \texttt{three\_beds} (lanes only, seed 0) with the Pioneer 3-AT model in Gazebo, through the ROS~2 nodes of the planner's software (Fig.~\ref{fig:gazebo}).
+The pose comes from the simulator, so the numbers leave out localisation error.
+The cross-track error from the planned path was \vGzTwoBedsMeanCm~cm on average (95th percentile \vGzTwoBedsPNinetyFiveCm~cm) on \texttt{two\_beds} and \vGzThreeBedsMeanCm~cm (\vGzThreeBedsPNinetyFiveCm~cm) on \texttt{three\_beds}.
+The largest errors sit at the turns in place: of the worst 5\% of samples, \vGzTwoBedsWorstNearVertexPct\% and \vGzThreeBedsWorstNearVertexPct\% lie within \vGzNearVertexCm~cm of a path vertex, against \vGzTwoBedsAllNearVertexPct\% and \vGzThreeBedsAllNearVertexPct\% of all samples.
+The measured coverage was \vGzTwoBedsCoverage\% and \vGzThreeBedsCoverage\%, against \vGzTwoBedsPlannedCoverage\% and \vGzThreeBedsPlannedCoverage\% planned for the lanes. Both are far below the full-path coverage because the lanes leave the edge strip to the contour passes, which were not driven here.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{v3-gazebo}
+\caption{The Pioneer 3-AT model mowing \texttt{two\_beds} in Gazebo Sim under ROS~2, part way through the energy plan. (a) The whole lawn; (b) the robot at a lane end. The thin line is the planned path, the lighter bands are the swath mowed so far, the thick line at the edge is the lawn boundary, the two boxes are the flower beds and the square grid is the simulator's ground grid. Screenshots from Gazebo Sim 10.5.0, panels composed with matplotlib. Robot model: Pioneer 3-AT by D.~Wonnacott, from the Open Source Robotics Foundation Gazebo model database, licensed under Creative Commons Attribution 3.0 (CC BY 3.0)}
+\label{fig:gazebo}
+\end{figure}

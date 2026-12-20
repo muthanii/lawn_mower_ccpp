@@ -61,3 +61,15 @@ def test_xie_style_lawns_follow_xie_table_5():
         assert lawn.area.bounds == (0, 0, cols * DEFAULT_WIDTH, rows * DEFAULT_WIDTH)
         assert len(lawn.area.interiors) == count
     assert xie_style_lawn(4).area.equals(lawns[3].area)
+
+
+def test_xie_style_maps_have_several_random_layouts():
+    from lawn_mower_planning.maps import XIE_MAPS, xie_style_lawns
+    lawns = xie_style_lawns(3)
+    assert len(lawns) == 3 * len(XIE_MAPS)
+    assert [lawn.name for lawn in lawns[:3]] == ['xie_map1', 'xie_map1_l1', 'xie_map1_l2']
+    assert lawns[0].area.equals(xie_style_lawns()[0].area)
+    assert not lawns[0].area.equals(lawns[1].area)
+    for (size, count), group in zip(XIE_MAPS, (lawns[i:i + 3] for i in range(0, len(lawns), 3))):
+        for lawn in group:
+            assert len(lawn.area.interiors) == count

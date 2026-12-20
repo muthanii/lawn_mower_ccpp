@@ -1,0 +1,41 @@
+\section{Related work}
+\label{sec:related-work}
+
+\subsection{Cell decomposition and sweep direction}
+
+Coverage path planning has been surveyed by Choset~\cite{choset_coverage_2001}, Galceran and Carreras~\cite{galceran_survey_2013} and Tan et al.~\cite{tan_comprehensive_2021}, for agricultural fields by H\"offmann et al.~\cite{hoffmann_optimal_2024}, and for mowers by Liu et al.~\cite{liu_application_2024}.
+Most planners for areas with obstacles follow three stages: split the area into cells that a simple pattern can cover, order the cells, and join them with transfer paths~\cite{liu_application_2024}.
+The boustrophedon cell decomposition (BCD) of Choset~\cite{choset_coverage_2000} splits a polygon with holes into cells that back-and-forth lanes can cover, and several lawn mower planners build on it~\cite{li2026simple}.
+Miao et al.~\cite{miao_scalable_2018} split large maps for cleaning robots into rectangles, as Xie et al.\ do~\cite{xie_hybrid_2024}.
+Other mower planners use Voronoi partitions~\cite{huang_novel_2021} or learn the coverage policy by deep reinforcement learning~\cite{chen_complete_2025}.
+
+The sweep direction of the lanes matters because each lane ends in a turn.
+Huang~\cite{huang_optimal_2001} showed that for a convex polygon the direction with the fewest lanes is parallel to one of its edges, and chose the direction by that count.
+We use this rule as it stands; it is not a contribution of this paper.
+
+\subsection{Ordering the cells}
+
+The order of the cells is a sequencing problem related to the travelling salesman problem (TSP), and metaheuristics are the usual tools.
+Hameed et al.~\cite{hameed_optimized_2013} ordered the blocks of a field with a GA, Wu et al.~\cite{wu_field_2023} used a GA with a multi-objective fitness that reduced repeated area and U-turns, and Han et al.~\cite{han_research_2024} guided the GA mutation with a Markov chain.
+Sharma and Voruganti~\cite{sharma_multi-objective_2024} searched coverage paths with a modified non-dominated sorting genetic algorithm II (NSGA-II) on path length and turns.
+Kyaw et al.~\cite{kyaw_coverage_2020} learned the TSP over the cells of a reconfigurable grid map with deep reinforcement learning.
+Xie et al.~\cite{xie_hybrid_2024} order rectangles by HGACO: a GA builds a first tour, and an ant colony whose initial pheromone is raised along that tour refines it, with weights and evaporation that change over the iterations.
+The tour is closed and its edges are the distances between rectangle centres.
+The entry corner of each rectangle is the one nearest to the exit of the previous rectangle.
+
+A few planners choose the way each cell is covered together with the order.
+Bähnemann et al.~\cite{bahnemann_revisiting_2021} are the closest to our method.
+They cast boustrophedon coverage for aerial robots as a generalised TSP (GTSP) in which every cell has several sweep patterns, one per direction and start point, and solve it with a GTSP heuristic.
+Liang et al.~\cite{liang_adaptive_2026} also cast coverage as a GTSP with a cost for heading changes and solve it with an improved ant colony.
+Zhou et al.~\cite{zhou_coverage_2025} include the input and output directions of each sub-region in the TSP and solve it with simulated annealing, joining the sub-regions with A*.
+In these planners the search covers orders and patterns at once.
+Our planner instead splits the two: a GA searches over orders only, and for each order the best pattern of every cell follows exactly from DP.
+
+\subsection{Energy-aware coverage}
+
+The power that a skid-steer robot needs to turn comes from the lateral sliding of its wheels~\cite{wong_ground_2022}.
+Yu et al.~\cite{yu_dynamic_2009} modelled a four-wheel skid-steer robot and identified its friction values, and Morales et al.\ modelled the power of tracked~\cite{morales2009power} and wheeled~\cite{morales_simplified_2010} skid-steer robots.
+Effati et al.~\cite{effati_slip-track_2020} added slip-track to the energy of skid-steer rover paths, and Pentzer et al.~\cite{pentzer2016energy} planned point-to-point paths by energy over mixed ground.
+For coverage, Dogru and Marques optimised headland turns by a skid-steer power model~\cite{dogru2019headland} and planned online coverage under an energy limit~\cite{dogru_eco-cpp_2022}.
+Baras and Dasygenis~\cite{baras_ugv_2023} and Raxit et al.~\cite{raxit_energy-efficient_2026} reduce the energy of multi-robot ground coverage, and Datsko et al.~\cite{datsko_energy-aware_2024} plan coverage for several unmanned aerial vehicles (UAVs) with an energy-optimal flight speed.
+We use a skid-steer energy model as the plan cost, but the experiments show that the choice of cost is a minor effect next to the variant choice (Section~\ref{sec:results-breakdown}).

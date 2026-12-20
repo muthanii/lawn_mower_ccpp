@@ -20,7 +20,7 @@ area, so that passes can be linked through the roadmap.
 import math
 from dataclasses import dataclass
 
-from shapely.geometry import Point
+from shapely.geometry import LineString, Point
 from shapely.ops import nearest_points
 
 from .decomposition import polygons
@@ -220,6 +220,86 @@ def _ring_passes(ring, free, run_check, pivot_check):
             i = j
         passes.append(_clean(points))
     return passes
+
+
+def _densify(ring, step):
+    """Points along a closed ring (first point not repeated), at most `step` apart."""
+    out = []
+    for p, q in zip(ring, ring[1:] + ring[:1]):
+        n = max(1, math.ceil(math.dist(p, q) / step))
+        out += [(p[0] + (q[0] - p[0]) * k / n, p[1] + (q[1] - p[1]) * k / n) for k in range(n)]
+    return out
+
+
+def trimmed_ring_passes(free, uncut, width, step=0.25, share=0.05, min_run=MIN_RUN):
+    """One pass along each boundary ring of the free area, mowing only uncut grass.
+
+    free   area the robot centre may use; one ring runs along each of its
+           boundaries (the lawn edge and each obstacle)
+    uncut  grass the lanes did not cover (lawn minus their swath)
+    width  cutting width [m]
+
+    A piece of ring, at most `step` long, needs mowing when more than `share`
+    of its swath (width wide) is uncut grass. Each ring with such pieces gives
+    one open pass: it follows the ring from the first needed piece to the last,
+    leaving out the longest stretch that needs nothing, and drives the shorter
+    stretches between needed pieces with the blade off. Mowed runs shorter
+    than min_run are not counted as needed. Returns [(points, blade)], where
+    blade[i] says whether the segment from points[i] to points[i + 1] mows.
+    """
+    passes = []
+    for ring in rings(free):
+        points = _densify(ring, step)
+        n = len(points)
+        need = []
+        for i in range(n):
+            strip = LineString([points[i], points[(i + 1) % n]]).buffer(width / 2,
+                                                                       cap_style='flat')
+            need.append(strip.area > 0 and strip.intersection(uncut).area > share * strip.area)
+        need = _drop_short_runs(points, need, min_run)
+        if not any(need):
+            continue
+        if all(need):
+            passes.append((points + [points[0]], [True] * n))
+            continue
+        # Start just after the longest run of pieces that need nothing.
+        best, length, start = 0.0, 0.0, None
+        for k in range(2 * n):
+            i = k % n
+            if need[i]:
+                length = 0.0
+                continue
+            length += math.dist(points[i], points[(i + 1) % n])
+            if length > best:
+                best, start = length, (i + 1) % n
+        end = start
+        while not need[(end - 1) % n]:
+            end = (end - 1) % n
+        count = (end - start) % n
+        route = [points[(start + k) % n] for k in range(count + 1)]
+        blade = [need[(start + k) % n] for k in range(count)]
+        passes.append((route, blade))
+    return passes
+
+
+def _drop_short_runs(points, need, min_run):
+    """need with the runs of needed pieces shorter than min_run set to False."""
+    n = len(need)
+    if all(need) or not any(need):
+        return need
+    out = list(need)
+    first = need.index(False)
+    run = []
+    for k in range(1, n + 1):
+        i = (first + k) % n
+        if need[i]:
+            run.append(i)
+        elif run:
+            if sum(math.dist(points[j], points[(j + 1) % n]) for j in run) < min_run:
+                for j in run:
+                    out[j] = False
+            run = []
+    return out
 
 
 def _clean(points):
