@@ -85,6 +85,31 @@ def test_chosen_direction_methods(tmp_path):
                log=lambda s: None) == []
 
 
+def test_fewest_lanes_methods(tmp_path):
+    from lawn_mower_planning.maps import rotate_lawn
+    from lawn_mower_robot.robot_config import load_robot_config, resolve_robot_config
+    cost = PathCost.from_config(load_robot_config(resolve_robot_config('pioneer3at')))
+    settings = Settings(300, PARAMS.xie, PARAMS.ga, PARAMS.pso, directions=2,
+                        screen_evaluations=50)
+    methods = ['xie2024_minlanes', 'energy_ga_minlanes', 'length_turns_minlanes']
+    logs = []
+    lawn = rotate_lawn(lawn_by_name('two_beds'), 90)  # now taller than wide: default wins
+    rows = run([lawn_by_name('two_beds'), lawn], methods, [0], settings, cost, 'pioneer3at',
+               0.5, out=str(tmp_path / 'v3.csv'), log=logs.append)
+    assert len(rows) == 6
+    assert any('fewest lanes: lanes at 0 deg' in line for line in logs)
+    assert {r['lane_angle'] for r in rows if r['map'] == 'two_beds'} == {0}
+    assert {r['lane_angle'] for r in rows if r['map'] == 'two_beds_r90'} == {90}
+    # One heading has the fewest lanes, so the choice costs no evaluations.
+    assert all(r['direction_evaluations'] == 0 and r['evaluations'] == 300 for r in rows)
+    # The history is logged: evaluation:best cost pairs, ending at the run's best cost.
+    for r in rows:
+        last = r['history'].split()[-1].split(':')
+        assert int(last[0]) <= 300 and float(last[1]) == pytest.approx(r['cost'], rel=1e-5)
+    with open(tmp_path / 'v3.csv') as f:
+        assert f.readline().rstrip().endswith(',history')
+
+
 def test_connection_length_is_outside_the_cells():
     lawn = lawn_by_name('two_beds')
     problem = build_problem(lawn.area, 0.5, start=lawn.start)
@@ -109,3 +134,11 @@ def test_command_line(tmp_path, capsys):
         assert len(list(csv.DictReader(f))) == 2
     with pytest.raises(SystemExit):
         main(['--maps', 'moon'])
+
+
+def test_appending_to_a_csv_with_other_columns_is_refused(tmp_path):
+    out = tmp_path / 'old.csv'
+    out.write_text(','.join(COLUMNS[:-1]) + '\n')  # written before the history column
+    with pytest.raises(ValueError, match='other columns'):
+        run([lawn_by_name('two_beds')], ['xie2024'], [0], Settings(50), PathCost(), 'none',
+            0.5, out=str(out), log=lambda s: None)

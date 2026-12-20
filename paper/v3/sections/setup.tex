@@ -1,0 +1,113 @@
+\section{Experimental setup}
+\label{sec:setup}
+
+\subsection{Test cases}
+\label{sec:setup-lawns}
+
+The test set has ten lawns of 216 to 1280~m$^2$ with beds, trees, a shed, a pond and random obstacles (Fig.~\ref{fig:lawns}), each turned by seven angles: $0^\circ$, $17^\circ$, $35^\circ$, $62^\circ$, $90^\circ$, $115^\circ$ and $148^\circ$.
+The turns matter because most lawns are drawn with edges along the axes, where the default direction (lanes along $y$) is often already a good one.
+Turned, the same lawn needs the direction rule, and the cells, lanes and transitions all change.
+This gives \vCases\ test cases.
+They have \vCellsText.
+The robot starts at a fixed pose on each lawn, turned with it.
+
+To test larger maps we also built lawns in the style of Xie et al.~\cite{xie_hybrid_2024}.
+Their Table~5 gives the size of maps 1 to 4 as $40 \times 50$, $50 \times 80$, $70 \times 100$ and $80 \times 120$ grid cells, with 5, 7, 10 and 11 obstacles.
+Their grid cells are one working width wide, so at our width of 0.5~m the maps measure $20 \times 25$, $25 \times 40$, $35 \times 50$ and $40 \times 60$~m.
+The sizes and obstacle counts match their Table~5.
+Their maps are not published, so the obstacle positions are ours: rectangles with sides of 2 to 8 grid cells, at least 2~m apart and 2~m from the boundary, drawn at random.
+Each map has five random layouts, which gives 20 lawns (Fig.~\ref{fig:lawns}k--n).
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{v3-lawns}
+\caption{Test lawns with the cells of the fewest-lanes direction. (a)--(j) The ten base lawns, each also turned by six further angles. (k)--(n) One of the five random layouts of each of the four maps in the style of Xie et al.~\cite{xie_hybrid_2024}. Outlined rectangles are the cells, hatched areas the obstacles and the band outside the cells the lawn margin of half a cutting width; the triangle marks the robot start; scale bars are 10~m in (a)--(j) and 20~m in (k)--(n). Drawn with matplotlib 3.11.2}
+\label{fig:lawns}
+\end{figure*}
+
+\subsection{Compared methods}
+\label{sec:setup-methods}
+
+All methods share the free area, the cells, the lanes, the transitions and the cost model of Section~\ref{sec:method}, so that they differ only in the steps named here.
+\begin{itemize}
+\item \emph{Xie et al.}: our re-implementation of HGACO~\cite{xie_hybrid_2024} on the default direction. It orders the cells as a closed tour over their centre points with Euclidean distances and enters each cell at the corner nearest to the exit of the previous one.
+\item \emph{Xie et al., fewest lanes}: the same method on the fewest-lanes direction. This is the main baseline: it gets the same direction as our method.
+\item \emph{Exact variants, length and turns}: the HGACO search on the fewest-lanes direction, but each order is scored by Eq.~(\ref{eq:plan-cost}) with the exact variants of Eq.~(\ref{eq:variant-dp}) and the cost length $+ 1~\mathrm{m} \times$ turns.
+\item \emph{Ours}: the GA with exact variants and energy as the cost, on the fewest-lanes direction (Section~\ref{sec:method}).
+\end{itemize}
+The breakdown of Section~\ref{sec:results-breakdown} runs along this list.
+The first step changes only the direction.
+The second replaces the centre-point tour and the nearest-corner rule by exact variants over the true transitions.
+The third replaces the cost, length and turns, by energy, and the HGACO search by our GA.
+We also ran Xie et al.\ with length and turns, and our GA, on the default direction; they are in the data but not in the text.
+
+For the HGACO we use the parameters of Xie et al.: a population of 400, crossover probability 0.5, mutation probability 0.9, 100 ants, $\alpha = 8$, $\beta = 1$, $Q = 100$ and $\mu = 0.95$.
+The GA uses partially mapped crossover~\cite{larranaga_genetic_1999} and inversion mutation, and its best tour raises the initial pheromone of the ant colony.
+Table~\ref{tab:xie-interpretation} lists the details that their paper leaves open and how we read them.
+We report the method as a re-implementation and do not compare with the numbers in their paper, which come from other maps.
+
+\begin{table}[t]
+\caption{Details of Xie et al.~\cite{xie_hybrid_2024} that their paper leaves open or that we change, and our reading}
+\label{tab:xie-interpretation}
+\footnotesize
+\begin{tabular}{@{}p{0.36\columnwidth} p{0.58\columnwidth}@{}}
+\toprule
+Item & Our reading \\
+\midrule
+Eqs.~9--10, printed with $1 - e^{-x}$ in the denominator & The sigmoid that the text describes: $\alpha' = \alpha\,\sigma(x) + \mu\beta$, $\beta' = \beta\,(1 - \sigma(x))$ \\
+Sigmoid step $x$ & Linear from $-6$ to $6$ over the ant iterations \\
+Evaporation $\rho$: 0.5 in their Table~1, Gaussian in Eqs.~11--12 & Eqs.~11--12 with mean 0 and $\sigma = 1$, so $\rho$ falls from 0.60 to 0.2 \\
+Initial pheromone & 0.5 on every edge, 2.0 on the edges of the best GA tour \\
+GA selection & Roulette wheel on fitness $1/L$, best tour kept \\
+Termination: $G_{\max} = 1000$ (Table~2), 200 to 400 ant iterations (Table~5) & The shared budget of 20\,000 evaluations, split equally between GA and ant colony \\
+Division into rectangles (direction of least obstacle length, split at aspect ratio 1:2) & Not used: all methods share the BCD cells, on the fewest-lanes or the default direction \\
+Grid A* with diagonal and Manhattan heuristic & Visibility-graph A* in the free area, shared \\
+Start of the closed tour & The cell whose centre is nearest to the robot start \\
+Corner of the first cell & The corner nearest to the robot start \\
+Sweep angle of a cell & The angle with the fewest turns, chosen before ordering \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Budget, seeds and statistics}
+\label{sec:setup-budget}
+
+Every stochastic method evaluates exactly 20\,000 orders per run, counting all its stages.
+For our method this includes the energy runs that break ties in the direction rule; the baselines get the direction for free.
+Each method runs with seeds 0 to 9 on each case.
+For every case with at most eight cells we also find the exact energy optimum by evaluating every order with its best variants; these are the \vOptCases\ cases with \vOptCellsMax\ cells, as no case has eight.
+
+Runs of two methods are paired by case and seed, and each pair gives a relative difference $d = 100\,(x_{\mathrm{ours}} / x_{\mathrm{other}} - 1)$ in percent.
+The seeds of one case are not independent, so the main test uses the mean $d$ of each case, with the case as the unit: a two-sided Wilcoxon signed-rank test~\cite{wilcoxon_individual_1945} over the \vCases\ case means.
+As effect size we give the matched-pairs rank-biserial correlation $r$~\cite{kerby_simple_2014}, which is $-1$ when ours is lower in every case.
+We also count the cases where ours is lower or higher.
+For each of the ten base lawns we also count whether ours is lower or higher on average over its \vBaseLawnCases\ cases. We do not test each base lawn: over \vBaseLawnCases\ case means the smallest two-sided $p$ of the Wilcoxon test is \vBaseLawnMinP, above the \vBaseLawnHolmFirst\ that the Holm correction~\cite{holmSimpleSequentiallyRejective1979} over ten lawns needs.
+
+\subsection{Metrics}
+\label{sec:setup-metrics}
+
+We report the four measures of Xie et al.\ first, in their order, and then our own:
+\begin{itemize}
+\item \emph{coverage}, the part of the lawn inside the swath, which is the mowed path widened by $w/2$ on each side;
+\item \emph{repetition}, the area mowed more than once, as a share of the swath (overlap);
+\item \emph{turns}, counted as in Section~\ref{sec:method-cost};
+\item \emph{connection distance}, the path length outside the cells: the start link, the transitions and, on the full path, the moves to and along the contour passes with the blade off;
+\item \emph{energy}, by Eq.~(\ref{eq:path-energy}), and energy per mowed area;
+\item \emph{path length} and \emph{planning time}.
+\end{itemize}
+Each measure is given for the full path, with the contour passes of Section~\ref{sec:method-contour}, and for the lanes alone.
+On the lanes alone the blade stays on during transitions.
+On the full path the blade is off on the links to the passes and on the covered stretches of a ring, which then add to length, turns and energy but not to coverage.
+
+\subsection{Implementation}
+\label{sec:setup-implementation}
+
+The planner is written in Python~3.13 with NumPy~2.5, SciPy~1.18 and Shapely~2.2, as a package of a ROS~2 workspace, and every run can be repeated from its seed.
+The simulation runs on ROS~2 Lyrical Luth with Gazebo Sim~10.5, and the figures are drawn with Matplotlib~3.11.
+The runs were made in a cloud container with four shared cores, several runs at a time, next to the Gazebo simulation, so planning times are noisy and only their ratios between methods mean much.
+The code, the lawns, the scripts and the result data are in Online Resource~1 and will be released in a public repository on acceptance; every number in this paper is written by a script from those data.
+
+We used generative AI tools in this work.
+Claude (Anthropic), through the Claude Duet app and Claude Code, wrote and refactored parts of the planner, the simulation and the analysis scripts, ran the experiments, drafted and edited the text, and looked up the references on Crossref; a text-rewriting skill for Claude (humanizer) then edited the wording.
+No data, results or references were produced by these tools without being computed from the code or checked at their source.
+The authors chose the method and the experiments, checked every number, claim and reference against the data and the cited works, and take responsibility for the content.

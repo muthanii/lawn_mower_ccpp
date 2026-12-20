@@ -20,13 +20,22 @@ per candidate. A method that uses it must take these from its budget
 (DirectionChoice.evaluations). Every ordering method can plan on the chosen
 problem, so the gain from the direction and the gain from the ordering can be
 reported separately.
+
+choose_fewest_lanes is the classic rule that needs no planner (Huang 2001):
+from the same candidates it keeps the heading whose cells have the fewest
+lanes in total, and only scores ties by energy. It is the direction that v3
+gives to every method.
 """
 
 import math
 import time
 from dataclasses import dataclass
 
+from shapely import affinity
+
+from .decomposition import boustrophedon_cells, polygons
 from .energy_order import EnergyGaParams, energy_ga_order
+from .lanes import lane_segments
 from .problem import RIGHT_ANGLE, build_problem
 
 CANDIDATE_LIMIT = 8
@@ -43,6 +52,8 @@ class DirectionChoice:
     scores: tuple        # ((lane_angle, screening energy or inf), ...) per candidate, in order
     evaluations: int     # orders evaluated to make the choice
     seconds: float       # time to decompose and score the candidates
+    lanes: tuple = ()    # ((lane_angle, lane count or None), ...) per candidate, for
+                         # choose_fewest_lanes
 
 
 def candidate_lane_angles(lawn, limit=CANDIDATE_LIMIT):
@@ -101,3 +112,65 @@ def choose_direction(lawn, width, path_cost, start=None, sweep_angles=(0.0,), cl
     if best is None:
         raise ValueError('no candidate direction gives a feasible plan')
     return DirectionChoice(best[2], best[1], tuple(scores), used, time.perf_counter() - t0)
+
+
+def lane_count(lawn, width, lane_angle, clearance=None):
+    """Total lanes of the BCD cells of the lawn along lane_angle, or None.
+
+    The cells and lanes are those build_problem makes with sweep angle 0: the
+    sum of len(lane_segments(cell, width)) over the cells. None when nothing is
+    left after the clearance.
+    """
+    clearance = width / 2 if clearance is None else clearance
+    sweep = affinity.rotate(lawn, RIGHT_ANGLE - lane_angle, origin=(0, 0), use_radians=True)
+    free = sweep.buffer(-clearance, join_style='mitre') if clearance > 0 else sweep
+    if not polygons(free):
+        return None
+    return sum(len(lane_segments(c, width)) for c in boustrophedon_cells(free))
+
+
+def choose_fewest_lanes(lawn, width, path_cost, start=None, sweep_angles=(0.0,), clearance=None,
+                        limit=CANDIDATE_LIMIT,
+                        screen=EnergyGaParams(evaluations=SCREEN_EVALUATIONS), default=None):
+    """The candidate heading with the fewest lanes (Huang 2001); ties go to the least energy.
+
+    Same candidates and arguments as choose_direction. Lane counts need no
+    planner, so only tied candidates are built and scored (screen evaluations
+    each); evaluations is zero when one heading has the fewest lanes.
+    Returns a DirectionChoice whose scores hold the screening energy of the
+    scored candidates (inf for the others) and whose lanes hold the counts.
+    """
+    t0 = time.perf_counter()
+    counts = [(angle, lane_count(lawn, width, angle, clearance))
+              for angle in candidate_lane_angles(lawn, limit)]
+    order = sorted((n, i) for i, (_, n) in enumerate(counts) if n is not None)
+    best, used, energies = None, 0, {}
+    tied = [i for n, i in order if n == order[0][0]] if order else []
+    while order:
+        for i in tied:
+            angle = counts[i][0]
+            if angle == RIGHT_ANGLE and default is not None:
+                problem = default
+            else:
+                try:
+                    problem = build_problem(lawn, width, path_cost, clearance, angle, start,
+                                            sweep_angles)
+                except ValueError:
+                    energies[angle] = math.inf
+                    continue
+            if len(tied) == 1:
+                best = (0.0, angle, problem)
+                break
+            result = energy_ga_order(problem.table, screen, SCREEN_SEED)
+            used += result.evaluations
+            energies[angle] = result.plan.cost
+            if result.plan.feasible and (best is None or result.plan.cost < best[0]):
+                best = (result.plan.cost, angle, problem)
+        if best is not None:
+            break
+        order = [(n, i) for n, i in order if i not in tied]  # the fewest all failed
+        tied = [i for n, i in order if n == order[0][0]] if order else []
+    if best is None:
+        raise ValueError('no candidate direction gives a feasible plan')
+    scores = tuple((a, energies.get(a, math.inf)) for a, _ in counts)
+    return DirectionChoice(best[2], best[1], scores, used, time.perf_counter() - t0, tuple(counts))

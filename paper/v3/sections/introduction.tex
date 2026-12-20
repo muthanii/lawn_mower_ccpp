@@ -1,0 +1,35 @@
+\section{Introduction}
+\label{sec:introduction}
+
+Mowing the lawn is one of the routine chores of a household, and a robot mower is one of the few service robots that already work unattended at home.
+The same task recurs on campuses, in parks and around public buildings, where lawns need cutting every week or two through the growing season, and robots already do part of the garden work: the TrimBot2020 project, for example, built a garden robot that cuts bushes and edges~\cite{strisciuglio_trimbot2020_2018}.
+Most consumer mowers still move at random inside a boundary wire, which crosses the same ground many times before the last patches are cut.
+Complete coverage path planning (CCPP) asks instead for a path that passes the cutter over every point of the free area~\cite{galceran_survey_2013,tan_comprehensive_2021}.
+For a lawn with beds and trees, a common approach splits the free area into cells, covers each cell with back-and-forth lanes, and joins the cells with transfer paths~\cite{choset_coverage_2000}.
+
+Xie et al.~\cite{xie_hybrid_2024} recently applied this scheme to a gardening robot in this journal.
+They split the lawn into rectangles, order the rectangles by a hybrid genetic ant colony optimisation (HGACO) over the distances between their centre points, and join them with A*.
+Each next rectangle is entered at the corner nearest to the exit of the previous one.
+Two choices in this pipeline are greedy.
+The entry corner of each cell is chosen one step at a time, without looking at the cells that follow.
+The order is searched on centre-point distances, while the robot actually travels from the exit corner of one cell to the entry corner of the next.
+Xie et al.\ also name two limits of their method: it is slow, and it does not model the size or the dynamics of the robot, so its path is ``only a reference''.
+On maps with irregular obstacles their coverage was about 80\%~\cite{xie_hybrid_2024}.
+
+This paper improves on the method of Xie et al.\ by replacing the greedy corner choice with an exact one.
+For a given order of the cells, the sweep angle and the entry corner of every cell are chosen together by dynamic programming (DP) over the true transition costs, which are A* paths between exit and entry corners.
+The order itself is searched by a genetic algorithm (GA) that scores each order by its best variants.
+The cost is the battery energy of a skid-steer robot, for which a 90$^\circ$ turn in place costs as much as \vTurnNinetyMetres~m of straight driving.
+The direction of the decomposition is set before the search, to the one with the fewest lanes, a rule known since Huang~\cite{huang_optimal_2001}.
+We give the same direction to the method of Xie et al., so that the comparison isolates the variant choice and the ordering.
+
+The contributions of the paper are:
+\begin{itemize}
+\item exact per-cell variant selection: for every order, the sweep angle and entry corner of each cell are chosen by DP over A* transition costs, in place of the nearest-corner rule;
+\item a controlled comparison with a re-implementation of HGACO~\cite{xie_hybrid_2024} on \vCases\ test cases, with shared cells, lanes, transitions, evaluation budget and seeds, paired statistical tests, and a breakdown of the gain into direction, variant choice and objective;
+\item a check in a Robot Operating System~2 (ROS~2) and Gazebo simulation that the robot can follow the planned paths, and open code and data, including the re-implementation of HGACO and the experiment scripts (Online Resource~1).
+\end{itemize}
+
+Section~\ref{sec:related-work} reviews related work, and Section~\ref{sec:problem} states the problem and the energy model.
+Section~\ref{sec:method} describes the planner, and Section~\ref{sec:setup} the experiments.
+Section~\ref{sec:results} gives the results, Section~\ref{sec:discussion} discusses them against the limits that Xie et al.\ name, and Section~\ref{sec:conclusion} concludes.

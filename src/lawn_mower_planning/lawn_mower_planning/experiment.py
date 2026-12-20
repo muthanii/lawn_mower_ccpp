@@ -17,6 +17,11 @@ methods in METHODS.
 The methods in CHOSEN_DIRECTION plan on the decomposition whose direction
 direction.choose_direction picks by energy, the others on the default one
 (lanes along y). energy_direction_ga pays for the choice from its budget.
+The methods in MIN_LANES plan on the fewest-lanes direction of
+direction.choose_fewest_lanes (Huang 2001), which v3 gives to every method.
+
+--rotations adds turned copies of every lawn (maps.rotated_lawns), so the
+default direction is not always the worse one.
 """
 
 import argparse
@@ -29,9 +34,9 @@ import time
 from dataclasses import dataclass, replace
 
 from .brute_force import brute_force_order
-from .direction import CANDIDATE_LIMIT, SCREEN_EVALUATIONS, choose_direction
+from .direction import CANDIDATE_LIMIT, SCREEN_EVALUATIONS, choose_direction, choose_fewest_lanes
 from .energy_order import EnergyGaParams, EnergyPsoParams, energy_ga_order, energy_pso_order
-from .maps import DEFAULT_WIDTH, shared_lawns
+from .maps import DEFAULT_WIDTH, rotated_lawns, shared_lawns, xie_style_lawns
 from .path_cost import PathCost
 from .problem import build_problem
 from .search import RunResult
@@ -106,18 +111,31 @@ METHODS = {
     'energy_optimal': _energy_optimal,    # exact reference, small lawns
     'energy_direction_ga': _energy_ga,    # our full method: energy-chosen direction, then the GA
     'xie2024_direction': _xie2024,        # ablation: the baseline on our chosen direction
+    'xie2024_minlanes': _xie2024,         # v3 baseline: Xie et al. on the fewest-lanes direction
+    'energy_ga_minlanes': _energy_ga,     # v3 method: the GA on the fewest-lanes direction
+    'length_turns_minlanes': _xie_length_turns,  # v3 breakdown: exact variants, length + turns
+    'energy_optimal_minlanes': _energy_optimal,  # v3 exact reference on the fewest-lanes direction
 }
-DETERMINISTIC = {'energy_optimal'}  # run once per lawn, not once per seed
+DETERMINISTIC = {'energy_optimal', 'energy_optimal_minlanes'}  # run once per lawn, not once per seed
 # Methods that plan on the energy-chosen decomposition direction. The value
 # says whether the method pays for the choice from its own budget: ours does,
 # and the ablation gets the direction for free on top of its full budget.
 CHOSEN_DIRECTION = {'energy_direction_ga': True, 'xie2024_direction': False}
+# Methods that plan on the fewest-lanes direction, with the same meaning of the
+# value. Counting lanes costs no evaluations; only a tie is scored by energy.
+MIN_LANES = {'energy_ga_minlanes': True, 'xie2024_minlanes': False,
+             'length_turns_minlanes': False, 'energy_optimal_minlanes': False}
 
 COLUMNS = ['map', 'cells', 'method', 'seed', 'budget', 'robot', 'width', 'sweep_angles',
            'lane_angle', 'cost', 'length',
            'turns', 'energy', 'energy_wh', 'energy_per_area', 'connection_length', 'coverage',
            'overlap', 'seconds', 'evaluations', 'ga_evaluations', 'direction_evaluations',
-           'order', 'variants']
+           'order', 'variants', 'history']
+
+
+def history_text(history):
+    """(evaluation, best cost) pairs as 'evaluation:cost' separated by spaces."""
+    return ' '.join(f'{e}:{c:.6g}' for e, c in history)
 
 
 def connection_length(problem, plan):
@@ -126,19 +144,26 @@ def connection_length(problem, plan):
     return plan.metrics['length'] - inside
 
 
-def run_row(lawn, problem, method, seed, settings, robot, width, choice=None):
+def run_row(lawn, problem, method, seed, settings, robot, width, choice=None, minlanes=None):
     """One run as a CSV row, or the reason the method skips this lawn.
 
     choice is the DirectionChoice of the lawn, for the methods in
-    CHOSEN_DIRECTION. Its time counts in their seconds, and for a method that
-    pays for the choice its evaluations count too.
+    CHOSEN_DIRECTION, and minlanes the one for the methods in MIN_LANES. Its
+    time counts in their seconds, and for a method that pays for the choice
+    its evaluations count too.
     """
     spent = 0
+    chosen, pays = None, False
     if method in CHOSEN_DIRECTION:
-        if choice is None:
+        chosen, pays = choice, CHOSEN_DIRECTION[method]
+    elif method in MIN_LANES:
+        chosen, pays = minlanes, MIN_LANES[method]
+    if method in CHOSEN_DIRECTION or method in MIN_LANES:
+        if chosen is None:
             return 'no energy model'
+        choice = chosen
         problem = choice.problem
-        if CHOSEN_DIRECTION[method]:
+        if pays:
             spent = choice.evaluations
             if spent >= settings.budget:
                 return f'the direction choice uses the whole budget ({spent} evaluations)'
@@ -157,8 +182,9 @@ def run_row(lawn, problem, method, seed, settings, robot, width, choice=None):
                sweep_angles=' '.join(f'{math.degrees(a):g}' for a in problem.sweep_angles),
                lane_angle=round(math.degrees(problem.lane_angle), 3),
                connection_length=connection_length(problem, plan),
-               evaluations=result.evaluations + spent, direction_evaluations=spent)
-    if method in CHOSEN_DIRECTION:
+               evaluations=result.evaluations + spent, direction_evaluations=spent,
+               history=history_text([(e + spent, c) for e, c in result.history]))
+    if chosen is not None:
         row['seconds'] += choice.seconds
     if 'energy' in plan.metrics:
         from lawn_mower_robot.energy import JOULES_PER_WH
@@ -166,6 +192,26 @@ def run_row(lawn, problem, method, seed, settings, robot, width, choice=None):
         # Energy per mowed square metre, so that plans with different coverage compare.
         row['energy_per_area'] = plan.metrics['energy'] / (row['coverage'] / 100 * lawn.area.area)
     return row
+
+
+def _choices(lawn, problem, methods, settings, path_cost, width, angles, log):
+    """The energy-chosen and fewest-lanes DirectionChoices the methods need, or None."""
+    choice = minlanes = None
+    screen = replace(settings.ga, evaluations=settings.screen_evaluations)
+    if 'energy' in path_cost.metrics and any(m in CHOSEN_DIRECTION for m in methods):
+        choice = choose_direction(lawn.area, width, path_cost, lawn.start, angles,
+                                  limit=settings.directions, screen=screen, default=problem)
+        log(f'  direction: lanes at {math.degrees(choice.lane_angle):g} deg, '
+            f'{choice.problem.table.n_cells} cells, {choice.evaluations} evaluations; '
+            + ', '.join(f'{math.degrees(a):g}: {e:.0f} J' for a, e in choice.scores))
+    if 'energy' in path_cost.metrics and any(m in MIN_LANES for m in methods):
+        minlanes = choose_fewest_lanes(lawn.area, width, path_cost, lawn.start, angles,
+                                       limit=settings.directions, screen=screen,
+                                       default=problem)
+        log(f'  fewest lanes: lanes at {math.degrees(minlanes.lane_angle):g} deg, '
+            f'{minlanes.problem.table.n_cells} cells, {minlanes.evaluations} evaluations; '
+            + ', '.join(f'{math.degrees(a):g}: {n}' for a, n in minlanes.lanes))
+    return choice, minlanes
 
 
 def run(lawns, methods, seeds, settings, path_cost, robot, width, out=None, log=print,
@@ -176,6 +222,12 @@ def run(lawns, methods, seeds, settings, path_cost, robot, width, out=None, log=
     writer = None
     if out is not None:
         new = not os.path.exists(out) or os.path.getsize(out) == 0
+        if not new:
+            with open(out, newline='', encoding='utf-8') as old:
+                header = next(csv.reader(old), [])
+            if header != COLUMNS:
+                raise ValueError(f'{out} has other columns than this version writes '
+                                 f'({", ".join(header)}); write to a new file instead')
         f = open(out, 'a', newline='', encoding='utf-8')
         writer = csv.DictWriter(f, COLUMNS, extrasaction='ignore', lineterminator='\n')
         if new:
@@ -185,18 +237,12 @@ def run(lawns, methods, seeds, settings, path_cost, robot, width, out=None, log=
             problem = build_problem(lawn.area, width, path_cost, start=lawn.start,
                                     sweep_angles=angles)
             log(f'{lawn.name}: {problem.table.n_cells} cells, {problem.table.n_variants} variants')
-            choice = None
-            if 'energy' in path_cost.metrics and any(m in CHOSEN_DIRECTION for m in methods):
-                screen = replace(settings.ga, evaluations=settings.screen_evaluations)
-                choice = choose_direction(lawn.area, width, path_cost, lawn.start, angles,
-                                          limit=settings.directions, screen=screen,
-                                          default=problem)
-                log(f'  direction: lanes at {math.degrees(choice.lane_angle):g} deg, '
-                    f'{choice.problem.table.n_cells} cells, {choice.evaluations} evaluations; '
-                    + ', '.join(f'{math.degrees(a):g}: {e:.0f} J' for a, e in choice.scores))
+            choice, minlanes = _choices(lawn, problem, methods, settings, path_cost, width,
+                                        angles, log)
             for method in methods:
                 for seed in (seeds[:1] if method in DETERMINISTIC else seeds):
-                    row = run_row(lawn, problem, method, seed, settings, robot, width, choice)
+                    row = run_row(lawn, problem, method, seed, settings, robot, width, choice,
+                                  minlanes)
                     if isinstance(row, str):
                         log(f'  {method}: skipped, {row}')
                         break
@@ -256,12 +302,21 @@ def main(argv=None):
                              'one by energy (the default direction included)')
     parser.add_argument('--screen-evaluations', type=int, default=SCREEN_EVALUATIONS,
                         help='evaluated orders to score one candidate direction')
+    parser.add_argument('--rotations', type=float, nargs='*', default=[],
+                        help='also run turned copies of every lawn at these angles [deg]; '
+                             '0 is the lawn itself')
+    parser.add_argument('--xie-maps', action='store_true',
+                        help='also run the four Xie-style lawns (maps.xie_style_lawns), unturned')
+    parser.add_argument('--xie-layouts', type=int, default=1,
+                        help='random obstacle layouts per Xie-style map (default 1)')
     parser.add_argument('--out', default='results.csv', help='CSV file (rows are appended)')
     args = parser.parse_args(argv)
 
     from lawn_mower_robot.robot_config import load_robot_config, resolve_robot_config
     cfg = load_robot_config(resolve_robot_config(args.robot))
-    lawns = shared_lawns()
+    lawns = rotated_lawns(shared_lawns(), args.rotations) if args.rotations else shared_lawns()
+    if args.xie_maps:
+        lawns += xie_style_lawns(args.xie_layouts)
     if args.maps:
         unknown = set(args.maps) - {lawn.name for lawn in lawns}
         if unknown:

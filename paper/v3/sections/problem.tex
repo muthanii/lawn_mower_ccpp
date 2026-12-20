@@ -1,0 +1,72 @@
+\section{Problem and energy model}
+\label{sec:problem}
+
+\subsection{Problem}
+\label{sec:problem-statement}
+
+The lawn is a polygon $\mathcal{L}$ in the plane, and each obstacle (a bed, a tree, a shed) is a hole in it.
+The robot mows a strip of width $w$ and starts from a known pose.
+Its centre keeps a clearance of $w/2$ from every edge, so the path lies in the free area $\mathcal{F}$, the lawn eroded by a disc of radius $w/2$.
+The free area is split into $n$ cells, each cell is covered by parallel lanes, and the cells are joined by collision-free transitions.
+A plan then has two decision variables: the order $\pi = (\pi_1, \dots, \pi_n)$ of the cells, and the variant $a_k$ of each cell, which is the sweep angle of its lanes and the corner at which the robot enters it.
+The objective is the battery energy of the whole path, including the start link, the lanes, the transitions and every turn.
+
+The direction of the decomposition is fixed before the search, by the rule of Section~\ref{sec:method-direction}.
+For a fixed direction there are $n!$ orders and $K^n$ variant assignments, with $K = 16$ in this paper.
+For a 10-cell lawn this gives about $3.6 \times 10^{6}$ orders and $1.1 \times 10^{12}$ assignments for each order.
+The assignments need no search, though: for a given order the best one follows exactly from DP in $O(nK^2)$ operations (Section~\ref{sec:method-dp}).
+
+The transitions are shortest paths in length, not in energy.
+The robot stops and turns in place at every vertex of the path, so arc turns at the lane ends are not modelled.
+
+\subsection{Energy model}
+\label{sec:problem-energy}
+
+We use a steady-state skid-steer model with the weight $mg$ shared by four wheels~\cite{yu_dynamic_2009,wong_ground_2022}.
+The robot drives every straight segment from rest at its top speed $v_{\max}$ and turns in place at its top yaw rate $\omega_{\max}$.
+Rolling resistance with coefficient $\mu_r$ acts on both sides, and in a turn the wheels also slide sideways against a Coulomb friction moment with lateral coefficient $\mu_l$.
+Integrating the battery power over the two manoeuvres gives the energy of a straight of length $\ell$,
+\begin{equation}
+E_{\mathrm{s}}(\ell) = \frac{\mu_r m g \ell + \frac{1}{2} m v_{\max}^2}{\eta} + P_{\mathrm{aux}} \frac{\ell}{v_{\max}},
+\label{eq:straight-energy}
+\end{equation}
+and the energy of a turn in place by the angle $\varphi$,
+\begin{equation}
+\begin{split}
+E_{\mathrm{r}}(\varphi) ={}& \frac{\left( \mu_r \chi B + \mu_l L \right) \frac{1}{2} m g |\varphi| + \frac{1}{2} I_z \omega_{\max}^2}{\eta} \\
+&+ P_{\mathrm{aux}} \frac{|\varphi|}{\omega_{\max}},
+\end{split}
+\label{eq:turn-energy}
+\end{equation}
+where $B$ is the track width, $L$ the wheelbase, $\chi \geq 1$ the expansion factor of the instantaneous centres of rotation~\cite{yu_dynamic_2009}, $I_z$ the yaw inertia, $\eta$ the drivetrain efficiency and $P_{\mathrm{aux}}$ the auxiliary power.
+Braking energy is not recovered.
+
+The experiments use a Pioneer~3-AT, a small four-wheel skid-steer robot whose friction values Yu et al.~\cite{yu_dynamic_2009} identified (Table~\ref{tab:robot}).
+With these values a straight costs \vStraightJPerM~J per metre after a fixed \vStraightStartJ~J to reach speed, and a 90$^\circ$ turn costs \vTurnNinetyJ~J, as much as \vTurnNinetyMetres~m of straight driving.
+Turns are therefore a large share of the energy of a coverage plan, and two plans of the same length can differ in energy.
+The mower that motivates this work is a radio-controlled university laboratory robot that is being retrofitted for autonomy; its parameters are not measured yet, so it does not enter the results.
+
+\begin{table}[t]
+\centering
+\caption{Parameters of the Pioneer~3-AT robot model. Sources: D, datasheet; Y, Yu et al.~\cite{yu_dynamic_2009}; U, the official ROS description of the robot; C, computed; A, assumption}
+\label{tab:robot}
+\small
+\begin{tabular}{@{}l l r l@{}}
+\toprule
+Parameter & Unit & Value & Src. \\
+\midrule
+Mass $m$ & kg & 12.0 & D \\
+Yaw inertia $I_z$ & kg\,m$^2$ & 0.505 & C \\
+Track width $B$ & m & 0.394 & U \\
+Wheelbase $L$ & m & 0.268 & D \\
+Top speed $v_{\max}$ & m\,s$^{-1}$ & 0.7 & D \\
+Top yaw rate $\omega_{\max}$ & $^\circ$\,s$^{-1}$ & 140 & D \\
+Rolling resistance $\mu_r$ & -- & 0.0371 & Y \\
+Lateral friction $\mu_l$ & -- & 0.4437 & Y \\
+Rotation-centre expansion $\chi$ & -- & 1.5 & Y \\
+Drivetrain efficiency $\eta$ & -- & 0.6 & A \\
+Auxiliary power $P_{\mathrm{aux}}$ & W & 0 & A \\
+Cutting width $w$ & m & 0.5 & A \\
+\bottomrule
+\end{tabular}
+\end{table}

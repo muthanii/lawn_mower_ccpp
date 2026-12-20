@@ -131,3 +131,20 @@ def test_a_closed_pass_is_not_entered_outside_the_free_area():
     (link, route), = order_passes([loop], start, Roadmap(free))
     assert math.dist(start, far_corner) < math.dist(start, loop[0])
     assert route[0] == pytest.approx(loop[0])          # by the spur, the only way in
+
+
+def test_trimmed_ring_passes_mow_only_uncut_grass():
+    from shapely.geometry import box
+    from lawn_mower_planning.contour import trimmed_ring_passes
+    lawn = box(0, 0, 10, 10)
+    free = lawn.buffer(-0.25, join_style='mitre')
+    assert trimmed_ring_passes(free, lawn.difference(lawn), 0.5) == []
+    # Everything uncut: one closed pass, blade on all the way round.
+    [(route, blade)] = trimmed_ring_passes(free, lawn, 0.5)
+    assert route[0] == route[-1] and all(blade) and len(blade) == len(route) - 1
+    # Only a strip along the bottom edge uncut: one open pass along that edge.
+    [(route, blade)] = trimmed_ring_passes(free, box(0, 0, 10, 0.25), 0.5)
+    assert route[0] != route[-1] and len(blade) == len(route) - 1
+    mowed = [(p, q) for p, q, on in zip(route, route[1:], blade) if on]
+    assert mowed and all(p[1] == q[1] == 0.25 for p, q in mowed)
+    assert sum(abs(q[0] - p[0]) for p, q in mowed) > 9

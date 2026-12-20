@@ -1,0 +1,36 @@
+% Cover letter for the submission to Intelligent Service Robotics.
+% Build from paper/v3: pdflatex cover-letter
+\documentclass[11pt]{letter}
+\usepackage[a4paper,margin=25mm]{geometry}
+\usepackage{url}
+\input{../results/numbers-v3}
+\input{../results/numbers-gazebo}
+\signature{Muthana Alsaadi\\College of Information Engineering, Al-Nahrain University, Baghdad, Iraq\\\url{muthana.ali.ie25@nahrainuniv.edu.iq}}
+\address{College of Information Engineering\\Al-Nahrain University\\Baghdad, Iraq}
+
+\begin{document}
+\begin{letter}{The Editor-in-Chief\\Intelligent Service Robotics}
+\opening{Dear Editor,}
+
+We submit the manuscript ``Exact Cell Variant Selection for Coverage Path Planning of Skid-Steer Lawn Mowers: A Controlled Comparison with Hybrid Genetic Ant Colony Ordering'' by Muthana Alsaadi and Ammar Ibrahim Majeed for consideration as an original article in Intelligent Service Robotics.
+
+The paper concerns home and personal service robots, the first area in the journal's scope: an autonomous lawn mower doing a routine household task.
+It presents an improvement on the method of Xie et al., ``Hybrid genetic ant colony optimization algorithm for full-coverage path planning of gardening pruning robots'', published in this journal in 2024.
+Their planner orders the cells of a garden by their centre points and enters each next cell at the corner nearest to the exit of the previous one.
+We replace that greedy corner choice with an exact dynamic program over the sweep angle and entry corner of every cell, score each order by its best variants, and plan by the energy of a skid-steer robot.
+
+We have tried to show that the improvement is of high quality with evidence rather than claims.
+We re-implemented their method with its published parameters and compared the two on the same cells, lanes, transitions, evaluation budget and seeds, on \vCases\ test cases and on \vXieMapsLawns\ further lawns with the sizes and obstacle counts of their Table~5.
+On the full path, our planner uses \vFullHeadEnergyPct\% less energy than their method with the same cells; the paper reports paired Wilcoxon tests over the case means, the breakdown of the gain and a check against the exact optimum.
+In a ROS~2 and Gazebo simulation the robot followed the planned paths with a 95th-percentile cross-track error of at most \vGzWorstPNinetyFiveCm~cm.
+The study also answers the two limits that Xie et al.\ name, the run time and the missing robot model, and their claim about the start and end points of the cells.
+
+The manuscript is a revised version of our preprint on Preprints.org, DOI \url{https://doi.org/10.20944/preprints202612.0499.v2}, which is under a Creative Commons Attribution 4.0 (CC BY 4.0) licence.
+The manuscript is not under consideration by any other journal.
+The code, the re-implementation of the baseline and all result data are openly available, and an anonymised copy is in Online Resource~1 for the review.
+
+Thank you for considering our manuscript.
+
+\closing{Yours sincerely,}
+\end{letter}
+\end{document}

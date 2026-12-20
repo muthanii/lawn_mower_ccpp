@@ -1,0 +1,105 @@
+\section{Method}
+\label{sec:method}
+
+Fig.~\ref{fig:flowchart} shows the planner.
+The left column builds the problem: it erodes the lawn, chooses the sweep direction, splits the free area into cells, lists the variants of every cell and computes all transitions and costs once.
+The right column searches it: a GA proposes orders of the cells, and DP gives each order its best variants.
+All methods in this paper share the left column.
+The shaded DP step is what the pipeline of Xie et al.~\cite{xie_hybrid_2024} lacks; it replaces their nearest-corner rule.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{method-flowchart}
+\caption{Planner pipeline. The left column is shared by all compared methods. The shaded step chooses the sweep angle and entry corner of every cell exactly for each order of the cells, Eq.~(\ref{eq:variant-dp}), in place of the nearest-corner rule of Xie et al.~\cite{xie_hybrid_2024}. Rounded boxes are the input and the output, the diamond is the stopping test and arrows give the flow. Drawn with matplotlib 3.11.2}
+\label{fig:flowchart}
+\end{figure*}
+
+\subsection{Free area, direction and cells}
+\label{sec:method-direction}
+
+The planner first erodes the lawn polygon by $w/2$, so that the robot centre stays half a cutting width from every edge.
+It then chooses the direction of the decomposition by the rule of Huang~\cite{huang_optimal_2001}: the direction with the fewest lanes.
+The candidates are the headings of the edges of the lawn boundary and of the obstacles, ranked by the total length of the edges that share each heading, of which the first eight are kept, together with the default heading (lanes along $y$).
+For each candidate the planner counts the lanes of the decomposition, which needs no search.
+Ties are broken by a short GA run of 500 evaluations on energy.
+
+The free area is split by the BCD~\cite{choset_coverage_2000} along the chosen direction.
+A sweep line moves across the free area, and a new cell begins wherever the number of free segments on the line changes, that is, where an obstacle begins or ends.
+Each cell is monotone along the sweep line.
+The polygon vertices are snapped to a grid of 1~nm before the sweep, so that rounding errors cannot merge the cells above and below an obstacle.
+
+\subsection{Variants of a cell}
+\label{sec:method-lanes}
+
+A cell of width $b$ across the lanes receives $m = \lceil b/w \rceil$ lanes, spaced $b/m \leq w$ apart, and the robot drives them in alternating directions.
+The lanes may run at four sweep angles, $0^\circ$, $45^\circ$, $90^\circ$ and $135^\circ$ from the decomposition heading, and the robot may enter at any of four corners.
+Each of these $K = 16$ combinations is a variant of the cell.
+The variant fixes where the robot enters the cell and, through the parity of $m$, where it leaves.
+A turned lane may cross a non-convex cell more than once; that variant is marked unusable.
+The angle $0^\circ$ is always usable, because the cells are monotone along the sweep line.
+
+\subsection{Transitions and path cost}
+\label{sec:method-cost}
+
+The robot moves between cells along shortest collision-free paths, found by A*~\cite{hart_formal_1968} on the visibility graph of the free area~\cite{lozano-perez_algorithm_1979}.
+One path is computed from the exit of every cell and variant to the entry of every other cell and variant, and one from the robot start to the entry of every cell and variant.
+
+Every part of a plan is a polyline.
+For segment lengths $\ell_1, \dots, \ell_p$ and heading changes $\varphi_1, \dots, \varphi_q$, including the turns at the junctions, the energy is
+\begin{equation}
+E = \sum_{i=1}^{p} E_{\mathrm{s}}(\ell_i) + \sum_{j=1}^{q} E_{\mathrm{r}}(\varphi_j),
+\label{eq:path-energy}
+\end{equation}
+with $E_{\mathrm{s}}$ and $E_{\mathrm{r}}$ from Eqs.~(\ref{eq:straight-energy}) and~(\ref{eq:turn-energy}).
+The length is $\sum_i \ell_i$, and the turn count is the number of heading changes larger than $1^\circ$, so a change of lane counts as two turns.
+The same rules apply inside cells, on transitions and at the junctions, so the metrics of a plan are those of the path the robot drives.
+
+\subsection{Exact variants for a given order}
+\label{sec:method-dp}
+
+All costs are computed once per lawn and stored in a table.
+For a metric $\mu$ (energy, length or turns) it holds the cost $\mu^{\mathrm{cell}}_{i,a}$ of covering cell $i$ in variant $a$, the cost $\mu^{\mathrm{tr}}_{i,a,j,b}$ of the transition from the exit of $(i,a)$ to the entry of $(j,b)$, and the cost $\mu^{\mathrm{start}}_{j,b}$ of the link from the start.
+A plan is an order $\pi$ and a variant $a_k$ for each cell, and its cost is
+\begin{equation}
+J(\pi, a) = \mu^{\mathrm{start}}_{\pi_1,a_1} + \sum_{k=1}^{n} \mu^{\mathrm{cell}}_{\pi_k,a_k} + \sum_{k=1}^{n-1} \mu^{\mathrm{tr}}_{\pi_k,a_k,\pi_{k+1},a_{k+1}}.
+\label{eq:plan-cost}
+\end{equation}
+For a fixed order the best variants follow from DP along the order.
+Let $V_k(b)$ be the least cost of the first $k$ cells when cell $\pi_k$ is in variant $b$.
+Then $V_1(b) = \mu^{\mathrm{start}}_{\pi_1,b} + \mu^{\mathrm{cell}}_{\pi_1,b}$, and
+\begin{equation}
+V_{k+1}(b) = \min_{a} \left( V_k(a) + \mu^{\mathrm{tr}}_{\pi_k,a,\pi_{k+1},b} \right) + \mu^{\mathrm{cell}}_{\pi_{k+1},b}.
+\label{eq:variant-dp}
+\end{equation}
+The cost of the order is $\min_b V_n(b)$, found in $O(nK^2)$ operations, and the variants follow by backtracking.
+The nearest-corner rule of Xie et al.\ takes the cheapest entry of the next cell given the exit of the current one; it is a greedy pass over the same recursion, and it cannot trade a slightly worse entry now for a better exit later.
+We count one decode by Eq.~(\ref{eq:variant-dp}) as one evaluation of the objective.
+
+\subsection{Ordering by a genetic algorithm}
+\label{sec:method-ordering}
+
+The search runs over orders only, and each order is scored by Eq.~(\ref{eq:plan-cost}) with its best variants.
+Our method uses energy as $\mu$.
+A chromosome is a permutation of the cells, and the population has 50 of them.
+Parents are chosen by tournaments of three.
+Children come from order crossover~\cite{larranaga_genetic_1999} with probability 0.9 and are mutated by reversing a random segment with probability 0.3.
+The two best orders pass to the next generation unchanged, and a child that equals an order already in the new generation is mutated again, up to ten times.
+The search stops when it has used its evaluation budget.
+
+\subsection{Contour passes}
+\label{sec:method-contour}
+
+Lanes stop half a cutting width inside the free area, so they leave a band of grass along the lawn edge and round each obstacle.
+After the search, the planner adds one pass along each boundary of the free area: one for the lawn edge and one for each obstacle.
+A pass mows only where the lanes left grass uncut; a stretch of the ring is mowed when more than 5\% of its swath is uncut, and the longest stretch that needs nothing is left out.
+Shorter covered stretches between mowed ones are driven with the blade off.
+A ring is followed in short pieces to judge where to mow, but the robot stops only where it turns, so a straight run along the ring is priced as one straight segment.
+The passes are visited nearest first from the end of the lanes and linked by the same A* paths.
+They are added to every plan in the same way and are not part of any search objective.
+
+\subsection{Robot and simulation}
+\label{sec:method-robot}
+
+The planner is part of a Robot Operating System~2 (ROS~2) stack for a university laboratory mower, which adds a real-time controller, sensors and a companion computer to a radio-controlled base while keeping manual control.
+On the robot, the path is followed the way it is costed: the robot stops at each vertex, turns in place and drives the segment, steered by a fuzzy controller on cross-track and heading error.
+The retrofit, the fuzzy tracker and a Gazebo model of the whole stack are described in the code and documentation of Online Resource~1; Section~\ref{sec:results-gazebo} uses the simulation to check that the plans can be driven.

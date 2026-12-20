@@ -1,0 +1,7 @@
+A robot mower that plans cell by cell must choose the order of the cells and, for each cell, the sweep angle of its lanes and the corner at which the robot enters it.
+A recent hybrid genetic ant colony method orders the cells by the distances between their centre points and enters each next cell at the corner nearest to the previous exit.
+We replace this greedy choice with an exact one: for each candidate order, dynamic programming selects the sweep angle and entry corner of every cell over the true shortest-path transitions, and a genetic algorithm searches the orders by the battery energy of a skid-steer robot.
+In a controlled comparison on \vCases\ test cases (10 lawns at 7 rotations), both methods used the same cells, lanes, transitions, evaluation budget and seeds, and both used the decomposition direction with the fewest lanes, proposed by Huang in 2001.
+On the full path, including one trimmed contour pass around each boundary and obstacle, our planner used \vFullHeadEnergyPct\% less energy than the earlier method with the same cells, with fewer turns, a \vFullHeadConnectionLengthPct\% shorter connection distance and the same coverage.
+A breakdown shows that the fewest-lanes direction gives the largest saving to both methods, the exact variant choice gives the gain this paper adds, and planning by energy instead of length and turns adds little.
+In a Gazebo simulation running the Robot Operating System 2, the robot followed the planned paths with a 95th-percentile cross-track error of at most \vGzWorstPNinetyFiveCm~cm.
