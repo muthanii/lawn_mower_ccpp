@@ -620,6 +620,17 @@ def macros(s):
         define('XieMapsSpeedMedianEvals', _int(x['speed']['median_evaluations']))
         define('XieMapsSpeedNever', x['speed']['never'])
         define('XieMapsSpeedRuns', x['speed']['runs'])
+        # Coverage: the largest gap Table xie-maps shows at its two decimals, and the
+        # per-lawn gaps in percentage points (positive: ours higher).
+        cov = x['headline']['coverage']
+        shown = [[float(_fmt(v['means'][meth]['coverage'], 'coverage'))
+                  for meth in (OURS, XIE_SAME)] for v in x['maps'].values()]
+        define('XieMapsFullCoverageTableGap', f'{max(abs(a - b) for a, b in shown):.2f}')
+        define('XieMapsFullCoverageMinGap', f'{100 * cov["best_diff"]:.3f}')
+        define('XieMapsFullCoverageMaxGap', f'{100 * cov["worst_diff"]:.3f}')
+        define('XieMapsFullCoverageHigherText',
+               f'all {cov["n"]}' if cov['cases_higher'] == cov['n']
+               else f'{cov["cases_higher"]} of the {cov["n"]}')
         for m, v in x['maps'].items():
             define(_name(m, 'speed', 'median', 'evals'), _int(v['speed']['median_evaluations']))
             define(_name(m, 'speed', 'max', 'evals'), _int(v['speed']['max_evaluations']))
