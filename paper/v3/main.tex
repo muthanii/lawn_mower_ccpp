@@ -20,7 +20,14 @@
 \input{../results/numbers-gazebo}
 
 \raggedbottom
-\AtBeginDocument{\hypersetup{pdfauthor={},pdftitle={},pdfsubject={},pdfkeywords={},pdfcreator={},pdfproducer={}}}
+% The author version (preprint.tex) defines these first; this file alone gives the anonymised manuscript.
+\providecommand{\vPdfMeta}{\hypersetup{pdfauthor={},pdftitle={},pdfsubject={},pdfkeywords={},pdfcreator={},pdfproducer={}}}
+\providecommand{\vAuthors}{}
+\providecommand{\vCodeWhere}{Online Resource~1}
+\providecommand{\vCodeRelease}{are in Online Resource~1 and will be released in a public repository on acceptance}
+\providecommand{\vSupplement}{Online Resource~1 (ESM\_1.zip) holds the anonymised code of the planner, the re-implementation of HGACO and the simulation, the lawns, the experiment and analysis scripts, and the result data as CSV files.}
+\providecommand{\vDeclarations}{sections/declarations}
+\AtBeginDocument{\vPdfMeta}
 
 \renewcommand{\dbltopfraction}{0.9}
 \renewcommand{\topfraction}{0.9}
@@ -32,6 +39,7 @@
 \title[Exact cell variant selection for skid-steer mower coverage]{Exact Cell Variant Selection for Coverage Path Planning of Skid-Steer Lawn Mowers: A Controlled Comparison with Hybrid Genetic Ant Colony Ordering}
 
 % Double-anonymous review: authors, affiliations and declarations are on the separate title page (title-page.tex).
+\vAuthors
 
 \abstract{\input{sections/abstract}}
 
@@ -51,9 +59,9 @@
 
 \backmatter
 \bmhead{Supplementary information}
-Online Resource~1 (ESM\_1.zip) holds the anonymised code of the planner, the re-implementation of HGACO and the simulation, the lawns, the experiment and analysis scripts, and the result data as CSV files.
+\vSupplement
 
-\input{sections/declarations}
+\input{\vDeclarations}
 
 \bibliography{../references}
 
