@@ -1,0 +1,22 @@
+% Author version of the v3 manuscript, for Preprints.org.
+% It is the submitted manuscript (main.tex) with the authors, the declarations of
+% title-page.tex and the repository in place of Online Resource 1.
+% Kept out of sections/ so that make_source_v3.py never puts names in the anonymised source.
+% Build from paper/v3: pdflatex preprint; bibtex preprint; pdflatex preprint; pdflatex preprint
+% The PDF and the change note for Preprints.org are in preprint/.
+\newcommand{\vRepo}{\url{https://github.com/muthanii/lawn_mower_ccpp}}
+\newcommand{\vPdfMeta}{\hypersetup{pdfauthor={Muthana Alsaadi, Ammar Ibrahim Majeed},
+  pdftitle={Exact Cell Variant Selection for Coverage Path Planning of Skid-Steer Lawn Mowers:
+  A Controlled Comparison with Hybrid Genetic Ant Colony Ordering}}}
+\newcommand{\vAuthors}{%
+\author*[1]{\fnm{Muthana} \sur{Alsaadi}}\email{muthana.ali.ie25@nahrainuniv.edu.iq}
+\author[1]{\fnm{Ammar Ibrahim} \sur{Majeed}}
+\affil*[1]{\orgdiv{College of Information Engineering}, \orgname{Al-Nahrain University},
+  \orgaddress{\city{Baghdad}, \country{Iraq}}}}
+\newcommand{\vCodeWhere}{the public repository \vRepo}
+\newcommand{\vCodeRelease}{are openly available at \vRepo}
+\newcommand{\vSupplement}{The code of the planner, the re-implementation of HGACO and the
+  simulation, the lawns, the experiment and analysis scripts, and the result data as CSV files
+  are openly available at \vRepo.}
+\newcommand{\vDeclarations}{preprint-declarations}
+\input{main}
