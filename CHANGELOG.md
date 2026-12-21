@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.14.0](https://github.com/muthanii/lawn_mower_ccpp/compare/v1.13.0...v1.14.0) (2026-12-21)
+
+
+### Features
+
+* **paper:** add the v3 author version for Preprints.org ([#56](https://github.com/muthanii/lawn_mower_ccpp/issues/56)) ([149ca2a](https://github.com/muthanii/lawn_mower_ccpp/commit/149ca2a941dad525a4dfb05c84023acd21590ca0))
+
+
+### Bug Fixes
+
+* **paper:** count tied lawns and cases in the v3 text macros ([#55](https://github.com/muthanii/lawn_mower_ccpp/issues/55)) ([7073bcf](https://github.com/muthanii/lawn_mower_ccpp/commit/7073bcfb1158794e0ff46c36e77fad08bef3fc47))
+
 ## [1.13.0](https://github.com/muthanii/lawn_mower_ccpp/compare/v1.12.0...v1.13.0) (2026-12-20)
 
 
