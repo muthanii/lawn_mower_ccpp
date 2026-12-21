@@ -558,9 +558,12 @@ def macros(s):
                    f'{t["lawns_lower"]} of the {n}')
             define(_name(view, 'head', m, 'lawns', 'higher', 'text'),
                    'none' if t['lawns_higher'] == 0 else f'{t["lawns_higher"]}')
+            # A tied case is neither lower nor higher, so "all but" holds only without ties.
+            low, high, cases = t['cases_lower'], t['cases_higher'], s['cases']
             define(_name(view, 'head', m, 'lower', 'text'),
-                   f'in every one of the {s["cases"]} cases' if t['cases_higher'] == 0 else
-                   f'in all but {t["cases_higher"]} of the {s["cases"]} cases')
+                   f'in every one of the {cases} cases' if low == cases else
+                   f'in all but {high} of the {cases} cases' if low + high == cases else
+                   f'in {low} of the {cases} cases')
             define(_name(view, 'head', m, 'worst', 'pct'), f'{100 * t["worst_diff"]:+.1f}')
             define(_name(view, 'ours', m), _fmt(v['means_ours'][m], m))
             define(_name(view, 'xie', 'same', m), _fmt(v['means_xie_same'][m], m))
@@ -629,8 +632,9 @@ def macros(s):
         define('XieMapsFullCoverageMinGap', f'{100 * cov["best_diff"]:.3f}')
         define('XieMapsFullCoverageMaxGap', f'{100 * cov["worst_diff"]:.3f}')
         define('XieMapsFullCoverageHigherText',
-               f'all {cov["n"]}' if cov['cases_higher'] == cov['n']
-               else f'{cov["cases_higher"]} of the {cov["n"]}')
+               # Count over all lawns: the test's n leaves out tied ones.
+               f'all {len(x["lawns"])}' if cov['cases_higher'] == len(x['lawns'])
+               else f'{cov["cases_higher"]} of the {len(x["lawns"])}')
         for m, v in x['maps'].items():
             define(_name(m, 'speed', 'median', 'evals'), _int(v['speed']['median_evaluations']))
             define(_name(m, 'speed', 'max', 'evals'), _int(v['speed']['max_evaluations']))
